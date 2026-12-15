@@ -34,7 +34,6 @@ class MainActivity : AppCompatActivity() {
             setBackgroundColor(Color.parseColor("#0F172A"))
         }
 
-        // الشريط العلوي
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.parseColor("#1E293B"))
@@ -55,7 +54,6 @@ class MainActivity : AppCompatActivity() {
         header.addView(tvStatus)
         root.addView(header)
 
-        // شريط التبويبات
         val tabBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setBackgroundColor(Color.parseColor("#1E293B"))
@@ -87,7 +85,6 @@ class MainActivity : AppCompatActivity() {
         val secDevices = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
         val secTools = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
 
-        // بطاقة الدخول
         val loginCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.parseColor("#1E293B"))
@@ -114,7 +111,6 @@ class MainActivity : AppCompatActivity() {
         loginCard.addView(btnConnect)
         secSignal.addView(loginCard)
 
-        // بطاقات الإشارة
         fun makeMetricCard(label: String): Pair<LinearLayout, TextView> {
             val box = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
@@ -154,7 +150,6 @@ class MainActivity : AppCompatActivity() {
         val (cGci, tvGci) = makeMetricCard("GCI (الخلية)")
         addMetricRow(cPci, cGci)
 
-        // اختيار الترددات
         val bandNames = listOf("B1", "B3", "B7", "B8", "B20", "B28", "B38", "B40", "B41", "n78")
         val checkBoxes = mutableMapOf<String, CheckBox>()
         val bandBox = LinearLayout(this).apply {
@@ -191,7 +186,6 @@ class MainActivity : AppCompatActivity() {
         bandBox.addView(btnApplyBands)
         secSignal.addView(bandBox)
 
-        // قسم الأجهزة والواي فاي
         val btnRefreshDevices = Button(this).apply {
             text = "تحديث قائمة الأجهزة المتصلة"
             setBackgroundColor(Color.parseColor("#0284C7"))
@@ -213,7 +207,6 @@ class MainActivity : AppCompatActivity() {
         secDevices.addView(btnOpenWifi)
         secDevices.addView(tvDevicesList)
 
-        // قسم الرسائل والأدوات
         val btnReadSms = Button(this).apply {
             text = "قراءة رسائل الشريحة (SMS)"
             setBackgroundColor(Color.parseColor("#0284C7"))
@@ -245,3 +238,9 @@ class MainActivity : AppCompatActivity() {
             setTextColor(Color.WHITE)
         }
         val webContainer = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 1100)
+            visibility = View.GONE
+        }
+        content.addView(btnToggleWeb)
+        content.addView(webContainer)
+
