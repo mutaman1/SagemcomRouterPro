@@ -9,12 +9,15 @@ import android.webkit.WebViewClient
 import org.json.JSONArray
 import org.json.JSONObject
 import org.json.JSONTokener
+import java.net.InetSocketAddress
+import java.net.Socket
+import java.net.URL
 
 class RouterBot(
     context: Context,
     val onSignal: (JSONObject) -> Unit,
     val onTextResult: (String, Boolean) -> Unit,
-    val onStatus: (String) -> Unit
+    val onStatus: (String, Boolean) -> Unit
 ) {
     private val handler = Handler(Looper.getMainLooper())
     private var logged = false
@@ -26,7 +29,7 @@ class RouterBot(
         settings.domStorageEnabled = true
         webViewClient = object : WebViewClient() {
             override fun onPageFinished(v: WebView?, u: String?) {
-                if (!logged) onStatus("جاهز للدخول...")
+                if (!logged) onStatus("جاهز لتسجيل الدخول...", false)
             }
         }
     }
@@ -37,6 +40,7 @@ class RouterBot(
     }
 
     fun start(ip: String, user: String, pass: String) {
+        onStatus("جاري الاتصال بالراوتر...", false)
         web.loadUrl("http://$ip/#/")
         handler.postDelayed({
             val js = """
@@ -57,7 +61,7 @@ class RouterBot(
             """.trimIndent()
             web.evaluateJavascript(js) {
                 logged = true
-                onStatus("تم الدخول، جاري سحب البيانات...")
+                onStatus("تم الدخول، جاري سحب البيانات...", true)
                 handler.postDelayed({
                     loadDevices(ip, false)
                     handler.postDelayed({ loadSignal(ip) }, 1500)
@@ -78,18 +82,18 @@ class RouterBot(
                     var lines = document.body.innerText.split('\n').map(function(s){return s.trim();}).filter(Boolean);
                     for(var i=0;i<lines.length;i++){
                         if(lines[i].indexOf('MAC:')===0){
-                            var n = i>0 ? lines[i-1] : 'جهاز';
+                            var n = i>0 ? lines[i-1] : 'جهاز متصل';
                             var m = lines[i].replace('MAC:','').trim();
                             var p = (i+1<lines.length && lines[i+1].indexOf('IP:')===0) ? lines[i+1].replace('IP:','').trim() : '-';
-                            out.push((out.length+1)+'. '+n+'\n   IP: '+p+' | MAC: '+m);
+                            out.push('📱 ' + n + '\n    IP: ' + p + '   |   MAC: ' + m);
                         }
                     }
-                    return out.length ? out.join('\n\n') : 'لا توجد أجهزة ظاهرة';
+                    return out.length ? out.join('\n\n') : 'لا توجد أجهزة ظاهرة حالياً';
                 })();
             """.trimIndent()
             web.evaluateJavascript(js) { res ->
                 onTextResult(parseJs(res), true)
-                onStatus("تم تحديث الأجهزة")
+                onStatus("تم تحديث قائمة الأجهزة", true)
             }
         }, if (openPage) 2000 else 100)
     }
@@ -146,7 +150,7 @@ class RouterBot(
             })();
         """.trimIndent()
         web.evaluateJavascript(js, null)
-        onStatus("تم فك القفل وتحديد الترددات")
+        onStatus("تم فك القفل وتحديد: ${bands.joinToString(" + ")}", true)
     }
 
     fun loadSms(ip: String) {
@@ -156,7 +160,7 @@ class RouterBot(
             val js = """
                 (function(){
                     var r = document.querySelectorAll('tr'), m = [];
-                    for(var i=1;i<r.length;i++) m.push(r[i].innerText.replace(/\n/g,' | '));
+                    for(var i=1;i<r.length;i++) m.push('✉️ ' + r[i].innerText.replace(/\n/g,' | '));
                     return m.length ? m.join('\n\n') : document.body.innerText.substring(0,500);
                 })();
             """.trimIndent()
@@ -167,5 +171,38 @@ class RouterBot(
     fun openUrl(url: String) {
         polling = false
         web.loadUrl(url)
+    }
+
+    fun runSpeedAndPing(onResult: (String, String) -> Unit) {
+        Thread {
+            var pingText = "-"
+            var speedText = "0.00 Mbps"
+            try {
+                val pStart = System.currentTimeMillis()
+                Socket().use { s -> s.connect(InetSocketAddress("1.1.1.1", 53), 3000) }
+                pingText = "${System.currentTimeMillis() - pStart} ms"
+            } catch (_: Exception) { pingText = "غير متاح" }
+
+            try {
+                val start = System.currentTimeMillis()
+                val conn = URL("https://cloudflare.com").openConnection()
+                conn.connectTimeout = 8000
+                conn.readTimeout = 8000
+                val stream = conn.getInputStream()
+                val buf = ByteArray(8192)
+                var total = 0L
+                while (true) {
+                    val read = stream.read(buf)
+                    if (read == -1) break
+                    total += read
+                }
+                stream.close()
+                val sec = (System.currentTimeMillis() - start) / 1000.0
+                val mbps = if (sec > 0) (total * 8.0 / 1_000_000.0) / sec else 0.0
+                speedText = String.format("%.2f Mbps", mbps)
+            } catch (_: Exception) { speedText = "تعذر القياس" }
+
+            handler.post { onResult(speedText, pingText) }
+        }.start()
     }
 }
