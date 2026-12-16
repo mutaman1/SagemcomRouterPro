@@ -273,4 +273,7 @@ class MainActivity : AppCompatActivity() {
 
         page3.addView(btnDev)
         page3.addView(btnWifi)
-        page3.addView(tvDev)
+         page3.addView(tvDev)
+
+        val tvSpeed = TextView(this)
+
