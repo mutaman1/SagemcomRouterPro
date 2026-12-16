@@ -284,7 +284,5 @@ class MainActivity : AppCompatActivity() {
         btnSms.text = "قراءة رسائل الشريحة SMS"
         btnSms.setTextColor(Color.WHITE)
         btnSms.background = box("#0284C7", "#38BDF8")
-
-        val tvSms = TextView(this)
         val tvSms = TextView(this)
         tvSms.text = "الرسائل الواردة ستظهر هنا..."
