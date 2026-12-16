@@ -195,14 +195,15 @@ class MainActivity : AppCompatActivity() {
             background = boxBg("#1E293B", 16f, "#334155")
             layoutParams = LinearLayout.LayoutParams(0, 88, 1f).apply { setMargins(5, 0, 5, 0) }
             setOnClickListener {
-                checks.values.forEach { it.isChecked = false }
-                list.forEach { checks[it]?.isChecked = true }
-            }
-        } 
-                val p1List = listOf("B3", "B7", "n78")
+                       val p1List = listOf("B3", "B7", "n78")
         val p2List = listOf("B1", "B3", "B7")
         val p3List = listOf("B8", "B20")
-        pRow1.addView(makePreset("دمج 5G", p1List))
-        pRow1.addView(makePreset("دمج 4G+", p2List))
-        pRow2.addView(makePreset("تغطية بعيدة", p3List))
-        pRow2.addView(makePreset("تلقائي Auto", bands))
+        val bP1 = makePreset("دمج 5G", p1List)
+        val bP2 = makePreset("دمج 4G+", p2List)
+        val bP3 = makePreset("تغطية بعيدة", p3List)
+        val bP4 = makePreset("تلقائي Auto", bands)
+        pRow1.addView(bP1)
+        pRow1.addView(bP2)
+        pRow2.addView(bP3)
+        pRow2.addView(bP4) 
+               
