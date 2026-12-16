@@ -13,11 +13,11 @@ import androidx.appcompat.app.AppCompatActivity
 
 class MainActivity : AppCompatActivity() {
 
-    private fun styleBox(bgColor: String, strokeColor: String = "#1E293B"): GradientDrawable {
+    private fun box(bg: String, stroke: String = "#1E293B"): GradientDrawable {
         val d = GradientDrawable()
-        d.setColor(Color.parseColor(bgColor))
-        d.cornerRadius = 22f
-        d.setStroke(2, Color.parseColor(strokeColor))
+        d.setColor(Color.parseColor(bg))
+        d.cornerRadius = 20f
+        d.setStroke(2, Color.parseColor(stroke))
         return d
     }
 
@@ -29,7 +29,6 @@ class MainActivity : AppCompatActivity() {
         root.orientation = LinearLayout.VERTICAL
         root.setBackgroundColor(Color.parseColor("#060913"))
 
-        // الشريط العلوي
         val header = LinearLayout(this)
         header.orientation = LinearLayout.VERTICAL
         header.setBackgroundColor(Color.parseColor("#0F172A"))
@@ -42,7 +41,7 @@ class MainActivity : AppCompatActivity() {
         tvTitle.setTypeface(null, Typeface.BOLD)
 
         val tvStatus = TextView(this)
-        tvStatus.text = "● غير متصل بالراوتر"
+        tvStatus.text = "غير متصل بالراوتر"
         tvStatus.setTextColor(Color.parseColor("#38BDF8"))
         tvStatus.textSize = 13f
 
@@ -50,29 +49,28 @@ class MainActivity : AppCompatActivity() {
         header.addView(tvStatus)
         root.addView(header)
 
-        // التبويبات
         val tabBar = LinearLayout(this)
         tabBar.orientation = LinearLayout.HORIZONTAL
         tabBar.setBackgroundColor(Color.parseColor("#0F172A"))
         tabBar.setPadding(16, 0, 16, 16)
 
-        fun createTab(title: String): Button {
+        fun tab(t: String): Button {
             val b = Button(this)
-            b.text = title
+            b.text = t
             b.setTextColor(Color.WHITE)
             b.textSize = 11f
             b.isAllCaps = false
-            b.background = styleBox("#1E293B")
+            b.background = box("#1E293B")
             val lp = LinearLayout.LayoutParams(0, 96, 1f)
             lp.setMargins(5, 0, 5, 0)
             b.layoutParams = lp
             return b
         }
 
-        val t1 = createTab("📡 الإشارة")
-        val t2 = createTab("🎛️ الترددات")
-        val t3 = createTab("📱 الأجهزة")
-        val t4 = createTab("⚡ الأدوات")
+        val t1 = tab("الإشارة")
+        val t2 = tab("الترددات")
+        val t3 = tab("الأجهزة")
+        val t4 = tab("الأدوات")
         tabBar.addView(t1)
         tabBar.addView(t2)
         tabBar.addView(t3)
@@ -86,40 +84,37 @@ class MainActivity : AppCompatActivity() {
         scroll.addView(body)
         root.addView(scroll)
 
-        // بطاقة تسجيل الدخول
         val loginCard = LinearLayout(this)
         loginCard.orientation = LinearLayout.VERTICAL
-        loginCard.background = styleBox("#0F172A")
+        loginCard.background = box("#0F172A")
         loginCard.setPadding(28, 24, 28, 24)
         val loginLp = LinearLayout.LayoutParams(-1, -2)
         loginLp.setMargins(0, 0, 0, 18)
         loginCard.layoutParams = loginLp
 
-        fun createInput(hintText: String, defVal: String, isPass: Boolean): EditText {
+        fun inp(h: String, v: String, pass: Boolean): EditText {
             val et = EditText(this)
-            et.hint = hintText
-            et.setText(defVal)
+            et.hint = h
+            et.setText(v)
             et.setTextColor(Color.WHITE)
             et.setHintTextColor(Color.parseColor("#64748B"))
-            et.background = styleBox("#1E293B", "#334155")
+            et.background = box("#1E293B", "#334155")
             et.setPadding(24, 18, 24, 18)
             val lp = LinearLayout.LayoutParams(-1, -2)
             lp.setMargins(0, 0, 0, 12)
             et.layoutParams = lp
-            if (isPass) {
-                et.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-            }
+            if (pass) et.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             return et
         }
 
-        val etIp = createInput("IP الراوتر", prefs.getString("ip", "192.168.1.1") ?: "192.168.1.1", false)
-        val etUser = createInput("اسم المستخدم", prefs.getString("user", "admin") ?: "admin", false)
-        val etPass = createInput("كلمة المرور", prefs.getString("pass", "") ?: "", true)
+        val etIp = inp("IP الراوتر", prefs.getString("ip", "192.168.1.1") ?: "192.168.1.1", false)
+        val etUser = inp("اسم المستخدم", prefs.getString("user", "admin") ?: "admin", false)
+        val etPass = inp("كلمة المرور", prefs.getString("pass", "") ?: "", true)
 
         val btnConnect = Button(this)
         btnConnect.text = "اتصال وتحديث البيانات"
         btnConnect.setTextColor(Color.WHITE)
-        btnConnect.background = styleBox("#059669", "#10B981")
+        btnConnect.background = box("#059669", "#10B981")
 
         loginCard.addView(etIp)
         loginCard.addView(etUser)
@@ -127,34 +122,33 @@ class MainActivity : AppCompatActivity() {
         loginCard.addView(btnConnect)
         body.addView(loginCard)
 
-        val page1 = LinearLayout(this)
-        page1.orientation = LinearLayout.VERTICAL
-        val page2 = LinearLayout(this)
-        page2.orientation = LinearLayout.VERTICAL
-        page2.visibility = View.GONE
-        val page3 = LinearLayout(this)
-        page3.orientation = LinearLayout.VERTICAL
-        page3.visibility = View.GONE
-        val page4 = LinearLayout(this)
-        page4.orientation = LinearLayout.VERTICAL
-        page4.visibility = View.GONE
+        val p1 = LinearLayout(this)
+        p1.orientation = LinearLayout.VERTICAL
+        val p2 = LinearLayout(this)
+        p2.orientation = LinearLayout.VERTICAL
+        p2.visibility = View.GONE
+        val p3 = LinearLayout(this)
+        p3.orientation = LinearLayout.VERTICAL
+        p3.visibility = View.GONE
+        val p4 = LinearLayout(this)
+        p4.orientation = LinearLayout.VERTICAL
+        p4.visibility = View.GONE
 
-        // --- صفحة 1: الإشارة ---
         val tvQuality = TextView(this)
         tvQuality.text = "جودة الإشارة: بانتظار الاتصال"
         tvQuality.setTextColor(Color.WHITE)
-        tvQuality.background = styleBox("#0F172A")
+        tvQuality.background = box("#0F172A")
         tvQuality.setPadding(24, 20, 24, 20)
-        page1.addView(tvQuality)
+        p1.addView(tvQuality)
 
-        fun createCard(title: String): Pair<LinearLayout, TextView> {
-            val box = LinearLayout(this)
-            box.orientation = LinearLayout.VERTICAL
-            box.background = styleBox("#0F172A")
-            box.setPadding(24, 20, 24, 20)
+        fun card(title: String): Pair<LinearLayout, TextView> {
+            val b = LinearLayout(this)
+            b.orientation = LinearLayout.VERTICAL
+            b.background = box("#0F172A")
+            b.setPadding(24, 20, 24, 20)
             val lp = LinearLayout.LayoutParams(0, -2, 1f)
             lp.setMargins(6, 6, 6, 6)
-            box.layoutParams = lp
+            b.layoutParams = lp
 
             val lbl = TextView(this)
             lbl.text = title
@@ -167,39 +161,38 @@ class MainActivity : AppCompatActivity() {
             valTv.textSize = 17f
             valTv.setTypeface(null, Typeface.BOLD)
 
-            box.addView(lbl)
-            box.addView(valTv)
-            return Pair(box, valTv)
+            b.addView(lbl)
+            b.addView(valTv)
+            return Pair(b, valTv)
         }
 
-        fun addTwoCards(v1: View, v2: View) {
-            val row = LinearLayout(this)
-            row.orientation = LinearLayout.HORIZONTAL
-            row.addView(v1)
-            row.addView(v2)
-            page1.addView(row)
+        fun row(v1: View, v2: View) {
+            val r = LinearLayout(this)
+            r.orientation = LinearLayout.HORIZONTAL
+            r.addView(v1)
+            r.addView(v2)
+            p1.addView(r)
         }
 
-        val cRsrp = createCard("RSRP القوة")
-        val cSinr = createCard("SINR النقاء")
-        addTwoCards(cRsrp.first, cSinr.first)
+        val cRsrp = card("RSRP القوة")
+        val cSinr = card("SINR النقاء")
+        row(cRsrp.first, cSinr.first)
 
-        val cRsrq = createCard("RSRQ الجودة")
-        val cRssi = createCard("RSSI")
-        addTwoCards(cRsrq.first, cRssi.first)
+        val cRsrq = card("RSRQ الجودة")
+        val cRssi = card("RSSI")
+        row(cRsrq.first, cRssi.first)
 
-        val cBand = createCard("التردد (EARFCN)")
-        val cBw = createCard("عرض النطاق (BW)")
-        addTwoCards(cBand.first, cBw.first)
+        val cBand = card("التردد EARFCN")
+        val cBw = card("عرض النطاق BW")
+        row(cBand.first, cBw.first)
 
-        val cPci = createCard("PCI القطاع")
-        val cGci = createCard("GCI الخلية")
-        addTwoCards(cPci.first, cGci.first)
+        val cPci = card("PCI القطاع")
+        val cGci = card("GCI الخلية")
+        row(cPci.first, cGci.first)
 
-        // --- صفحة 2: الترددات ---
         val bandCard = LinearLayout(this)
         bandCard.orientation = LinearLayout.VERTICAL
-        bandCard.background = styleBox("#0F172A")
+        bandCard.background = box("#0F172A")
         bandCard.setPadding(24, 24, 24, 24)
 
         val bands = listOf("B1", "B3", "B7", "B8", "B20", "B28", "B38", "B40", "B41", "n78")
@@ -222,53 +215,74 @@ class MainActivity : AppCompatActivity() {
         bandCard.addView(rowB1)
         bandCard.addView(rowB2)
 
-        val btnPreset5G = Button(this)
-        btnPreset5G.text = "دمج 5G السريع (B3 + B7 + n78)"
-        btnPreset5G.setTextColor(Color.WHITE)
-        btnPreset5G.background = styleBox("#1E293B", "#334155")
-        btnPreset5G.setOnClickListener {
+        val btnP5G = Button(this)
+        btnP5G.text = "دمج 5G السريع (B3+B7+n78)"
+        btnP5G.setTextColor(Color.WHITE)
+        btnP5G.background = box("#1E293B", "#334155")
+        btnP5G.setOnClickListener {
             checks.values.forEach { it.isChecked = false }
             checks["B3"]?.isChecked = true
             checks["B7"]?.isChecked = true
             checks["n78"]?.isChecked = true
         }
 
-        val btnPreset4G = Button(this)
-        btnPreset4G.text = "دمج 4G+ السريع (B1 + B3 + B7)"
-        btnPreset4G.setTextColor(Color.WHITE)
-        btnPreset4G.background = styleBox("#1E293B", "#334155")
-        btnPreset4G.setOnClickListener {
+        val btnP4G = Button(this)
+        btnP4G.text = "دمج 4G+ السريع (B1+B3+B7)"
+        btnP4G.setTextColor(Color.WHITE)
+        btnP4G.background = box("#1E293B", "#334155")
+        btnP4G.setOnClickListener {
             checks.values.forEach { it.isChecked = false }
             checks["B1"]?.isChecked = true
             checks["B3"]?.isChecked = true
             checks["B7"]?.isChecked = true
         }
 
-        val btnApplyBands = Button(this)
-        btnApplyBands.text = "فك قفل الترددات وتطبيق الاختيار"
-        btnApplyBands.setTextColor(Color.WHITE)
-        btnApplyBands.background = styleBox("#0284C7", "#38BDF8")
+        val btnApply = Button(this)
+        btnApply.text = "فك قفل الترددات وتطبيق الاختيار"
+        btnApply.setTextColor(Color.WHITE)
+        btnApply.background = box("#0284C7", "#38BDF8")
 
-        bandCard.addView(btnPreset5G)
-        bandCard.addView(btnPreset4G)
-        bandCard.addView(btnApplyBands)
-        page2.addView(bandCard)
+        bandCard.addView(btnP5G)
+        bandCard.addView(btnP4G)
+        bandCard.addView(btnApply)
+        p2.addView(bandCard)
+
         val btnDev = Button(this)
         btnDev.text = "تحديث قائمة الأجهزة"
         btnDev.setTextColor(Color.WHITE)
-        btnDev.background = styleBox("#0284C7", "#38BDF8")
+        btnDev.background = box("#0284C7", "#38BDF8")
 
         val btnWifi = Button(this)
         btnWifi.text = "فتح إعدادات الواي فاي"
         btnWifi.setTextColor(Color.WHITE)
-        btnWifi.background = styleBox("#4F46E5", "#6366F1")
+        btnWifi.background = box("#4F46E5", "#6366F1")
 
         val tvDev = TextView(this)
         tvDev.text = "اضغط على تحديث لعرض الأجهزة..."
         tvDev.setTextColor(Color.WHITE)
-        tvDev.background = styleBox("#0F172A")
+        tvDev.background = box("#0F172A")
         tvDev.setPadding(24, 24, 24, 24)
 
-        page3.addView(btnDev)
-        page3.addView(btnWifi)
-        page3.addView(tvDev)
+        p3.addView(btnDev)
+        p3.addView(btnWifi)
+        p3.addView(tvDev)
+
+        val tvSpeed = TextView(this)
+        tvSpeed.text = "0.00 Mbps | Ping: - ms"
+        tvSpeed.setTextColor(Color.parseColor("#10B981"))
+        tvSpeed.textSize = 18f
+        tvSpeed.gravity = Gravity.CENTER
+        tvSpeed.background = box("#0F172A")
+        tvSpeed.setPadding(24, 28, 24, 28)
+
+        val btnSpeed = Button(this)
+        btnSpeed.text = "فحص سرعة الإنترنت والبنج"
+        btnSpeed.setTextColor(Color.WHITE)
+        btnSpeed.background = box("#059669", "#10B981")
+
+        val btnSms = Button(this)
+        btnSms.text = "قراءة رسائل الشريحة SMS"
+        btnSms.setTextColor(Color.WHITE)
+        btnSms.background = box("#0284C7", "#38BDF8")
+
+        val tvSms = TextView(this)
