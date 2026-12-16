@@ -35,13 +35,13 @@ class MainActivity : AppCompatActivity() {
         header.setPadding(36, 40, 36, 20)
 
         val tvTitle = TextView(this)
-        tvTitle.text = "Sagemcom F@st 5866T 5G"
+        tvTitle.text = "Sagemcom F@st 5866T 5G Pro"
         tvTitle.setTextColor(Color.WHITE)
         tvTitle.textSize = 20f
         tvTitle.setTypeface(null, Typeface.BOLD)
 
         val tvStatus = TextView(this)
-        tvStatus.text = "غير متصل بالراوتر"
+        tvStatus.text = "Status: Disconnected"
         tvStatus.setTextColor(Color.parseColor("#38BDF8"))
         tvStatus.textSize = 13f
 
@@ -67,10 +67,10 @@ class MainActivity : AppCompatActivity() {
             return b
         }
 
-        val t1 = tab("الإشارة")
-        val t2 = tab("الترددات")
-        val t3 = tab("الأجهزة")
-        val t4 = tab("الأدوات")
+        val t1 = tab("Signal")
+        val t2 = tab("Bands")
+        val t3 = tab("Devices")
+        val t4 = tab("Tools")
         tabBar.addView(t1)
         tabBar.addView(t2)
         tabBar.addView(t3)
@@ -107,12 +107,12 @@ class MainActivity : AppCompatActivity() {
             return et
         }
 
-        val etIp = inp("IP الراوتر", prefs.getString("ip", "192.168.1.1") ?: "192.168.1.1", false)
-        val etUser = inp("اسم المستخدم", prefs.getString("user", "admin") ?: "admin", false)
-        val etPass = inp("كلمة المرور", prefs.getString("pass", "") ?: "", true)
+        val etIp = inp("Router IP", prefs.getString("ip", "192.168.1.1") ?: "192.168.1.1", false)
+        val etUser = inp("Username", prefs.getString("user", "admin") ?: "admin", false)
+        val etPass = inp("Password", prefs.getString("pass", "") ?: "", true)
 
         val btnConnect = Button(this)
-        btnConnect.text = "اتصال وتحديث البيانات"
+        btnConnect.text = "Connect & Monitor"
         btnConnect.setTextColor(Color.WHITE)
         btnConnect.background = box("#059669", "#10B981")
 
@@ -135,7 +135,7 @@ class MainActivity : AppCompatActivity() {
         p4.visibility = View.GONE
 
         val tvQuality = TextView(this)
-        tvQuality.text = "جودة الإشارة: بانتظار الاتصال"
+        tvQuality.text = "Signal Quality: Waiting..."
         tvQuality.setTextColor(Color.WHITE)
         tvQuality.background = box("#0F172A")
         tvQuality.setPadding(24, 20, 24, 20)
@@ -174,20 +174,20 @@ class MainActivity : AppCompatActivity() {
             p1.addView(r)
         }
 
-        val cRsrp = card("RSRP القوة")
-        val cSinr = card("SINR النقاء")
+        val cRsrp = card("RSRP Power")
+        val cSinr = card("SINR Quality")
         row(cRsrp.first, cSinr.first)
 
-        val cRsrq = card("RSRQ الجودة")
+        val cRsrq = card("RSRQ")
         val cRssi = card("RSSI")
         row(cRsrq.first, cRssi.first)
 
-        val cBand = card("التردد EARFCN")
-        val cBw = card("عرض النطاق BW")
+        val cBand = card("Band EARFCN")
+        val cBw = card("Bandwidth")
         row(cBand.first, cBw.first)
 
-        val cPci = card("PCI القطاع")
-        val cGci = card("GCI الخلية")
+        val cPci = card("PCI Cell")
+        val cGci = card("GCI ID")
         row(cPci.first, cGci.first)
 
         val bandCard = LinearLayout(this)
@@ -216,7 +216,7 @@ class MainActivity : AppCompatActivity() {
         bandCard.addView(rowB2)
 
         val btnP5G = Button(this)
-        btnP5G.text = "دمج 5G السريع (B3+B7+n78)"
+        btnP5G.text = "Preset 5G (B3 + B7 + n78)"
         btnP5G.setTextColor(Color.WHITE)
         btnP5G.background = box("#1E293B", "#334155")
         btnP5G.setOnClickListener {
@@ -227,7 +227,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         val btnP4G = Button(this)
-        btnP4G.text = "دمج 4G+ السريع (B1+B3+B7)"
+        btnP4G.text = "Preset 4G+ (B1 + B3 + B7)"
         btnP4G.setTextColor(Color.WHITE)
         btnP4G.background = box("#1E293B", "#334155")
         btnP4G.setOnClickListener {
@@ -238,7 +238,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         val btnApply = Button(this)
-        btnApply.text = "فك قفل الترددات وتطبيق الاختيار"
+        btnApply.text = "Unlock & Apply Selected Bands"
         btnApply.setTextColor(Color.WHITE)
         btnApply.background = box("#0284C7", "#38BDF8")
 
@@ -248,17 +248,17 @@ class MainActivity : AppCompatActivity() {
         p2.addView(bandCard)
 
         val btnDev = Button(this)
-        btnDev.text = "تحديث قائمة الأجهزة"
+        btnDev.text = "Refresh Connected Devices"
         btnDev.setTextColor(Color.WHITE)
         btnDev.background = box("#0284C7", "#38BDF8")
 
         val btnWifi = Button(this)
-        btnWifi.text = "فتح إعدادات الواي فاي"
+        btnWifi.text = "Open Wi-Fi Settings"
         btnWifi.setTextColor(Color.WHITE)
         btnWifi.background = box("#4F46E5", "#6366F1")
 
         val tvDev = TextView(this)
-        tvDev.text = "اضغط على تحديث لعرض الأجهزة..."
+        tvDev.text = "Press Refresh to load devices..."
         tvDev.setTextColor(Color.WHITE)
         tvDev.background = box("#0F172A")
         tvDev.setPadding(24, 24, 24, 24)
@@ -276,20 +276,13 @@ class MainActivity : AppCompatActivity() {
         tvSpeed.setPadding(24, 28, 24, 28)
 
         val btnSpeed = Button(this)
-        btnSpeed.text = "فحص سرعة الإنترنت والبنج"
+        btnSpeed.text = "Run Speed & Ping Test"
         btnSpeed.setTextColor(Color.WHITE)
         btnSpeed.background = box("#059669", "#10B981")
 
         val btnSms = Button(this)
-        btnSms.text = "قراءة رسائل الشريحة SMS"
+        btnSms.text = "Read SIM SMS Inbox"
         btnSms.setTextColor(Color.WHITE)
         btnSms.background = box("#0284C7", "#38BDF8")
-val tvSms = TextView(this)
-        tvSms.text = "الرسائل الواردة ستظهر هنا..."
-        tvSms.setTextColor(Color.WHITE)
-                tvSms.setPadding(24, 24, 24, 24)
 
-                val btnReboot = Button(this)
-        btnReboot.text = "Reboot Router"
-        btnReboot.setTextColor(Color.WHITE)
-        btnReboot.background = styleBox("#DC2626", "#EF4444")
+        val tvSms = TextView(this)
