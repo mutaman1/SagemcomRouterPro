@@ -203,9 +203,28 @@ class MainActivity : AppCompatActivity() {
         val bP2: Button = makePreset("دمج 4G+", listOf("B1", "B3", "B7"))
         val bP3: Button = makePreset("تغطية بعيدة", listOf("B8", "B20"))
         val bP4: Button = makePreset("تلقائي Auto", bands)
+                val pRow1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, 0, 0, 10) }
+        val pRow2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, 0, 0, 18) }
+
+        fun makePreset(title: String, list: List<String>): Button = Button(this).apply {
+            text = title
+            setTextColor(Color.WHITE)
+            textSize = 11f
+            isAllCaps = false
+            background = boxBg("#1E293B", 16f, "#334155")
+            layoutParams = LinearLayout.LayoutParams(0, 88, 1f).apply { setMargins(5, 0, 5, 0) }
+            setOnClickListener {
+                checks.values.forEach { it.isChecked = false }
+                list.forEach { checks[it]?.isChecked = true }
+            }
+        }
+        val bP1: Button = makePreset("دمج 5G", listOf("B3", "B7", "n78"))
+        val bP2: Button = makePreset("دمج 4G+", listOf("B1", "B3", "B7"))
+        val bP3: Button = makePreset("تغطية بعيدة", listOf("B8", "B20"))
+        val bP4: Button = makePreset("تلقائي Auto", bands)
         pRow1.addView(bP1)
         pRow1.addView(bP2)
         pRow2.addView(bP3)
         pRow2.addView(bP4)
         bandCard.addView(pRow1)
-        bandCard.addView(pRow2) 
+        bandCard.addView(pRow2)
