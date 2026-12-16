@@ -211,5 +211,5 @@ class MainActivity : AppCompatActivity() {
         pRow2.addView(bP3)
         pRow2.addView(bP4)
         bandCard.addView(pRow1)
-        (bandCard.addView(pRow2)
+        bandCard.addView(pRow2)
 
