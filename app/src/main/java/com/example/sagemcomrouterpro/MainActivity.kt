@@ -3,13 +3,22 @@ package com.example.sagemcomrouterpro
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.InputType
+import android.view.Gravity
 import android.view.View
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
 
 class MainActivity : AppCompatActivity() {
+
+    private fun boxBg(fill: String, radius: Float = 26f, stroke: String = "#1E293B") =
+        GradientDrawable().apply {
+            setColor(Color.parseColor(fill))
+            cornerRadius = radius
+            setStroke(2, Color.parseColor(stroke))
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -17,132 +26,177 @@ class MainActivity : AppCompatActivity() {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#0F172A"))
+            setBackgroundColor(Color.parseColor("#060913"))
         }
+
+        // 1. الشريط العلوي
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.parseColor("#0F172A"))
+            setPadding(36, 40, 36, 20)
+        }
+        val topRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val tvTitle = TextView(this).apply {
+            text = "Sagemcom F@st 5866T"
+            setTextColor(Color.WHITE); textSize = 20f; setTypeface(null, Typeface.BOLD)
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        }
+        val btnToggleLogin = Button(this).apply {
+            text = "بيانات الدخول ▾"; setTextColor(Color.parseColor("#38BDF8")); textSize = 11f; isAllCaps = false
+            background = boxBg("#1E293B", 16f, "#334155")
+            layoutParams = LinearLayout.LayoutParams(-2, 84)
+        }
+        topRow.addView(tvTitle); topRow.addView(btnToggleLogin)
 
         val tvStatus = TextView(this).apply {
-            text = "Sagemcom 5866T Pro - غير متصل"
-            setTextColor(Color.parseColor("#38BDF8"))
-            setBackgroundColor(Color.parseColor("#1E293B"))
-            setPadding(32, 32, 32, 24)
-            textSize = 16f
-            setTypeface(null, Typeface.BOLD)
+            text = "● غير متصل بالراوتر"
+            setTextColor(Color.parseColor("#94A3B8")); textSize = 12f
+            setPadding(0, 6, 0, 0)
         }
-        root.addView(tvStatus)
+        header.addView(topRow); header.addView(tvStatus)
+        root.addView(header)
 
+        // 2. شريط التبويبات الأربعة
         val tabBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setBackgroundColor(Color.parseColor("#1E293B"))
-            setPadding(16, 0, 16, 16)
+            setBackgroundColor(Color.parseColor("#0F172A"))
+            setPadding(18, 0, 18, 20)
         }
-        fun tabBtn(t: String) = Button(this).apply {
-            text = t; setTextColor(Color.WHITE); textSize = 12f
-            layoutParams = LinearLayout.LayoutParams(0, 100, 1f).apply { setMargins(6, 0, 6, 0) }
+        fun makeTab(t: String) = Button(this).apply {
+            text = t; setTextColor(Color.WHITE); textSize = 11f; isAllCaps = false
+            background = boxBg("#1E293B", 18f)
+            layoutParams = LinearLayout.LayoutParams(0, 96, 1f).apply { setMargins(5, 0, 5, 0) }
         }
-        val bTab1 = tabBtn("الإشارة والتردد")
-        val bTab2 = tabBtn("الأجهزة والواي فاي")
-        val bTab3 = tabBtn("الرسائل والأدوات")
-        tabBar.addView(bTab1); tabBar.addView(bTab2); tabBar.addView(bTab3)
+        val t1 = makeTab("📡 الإشارة")
+        val t2 = makeTab("🎛️ الترددات")
+        val t3 = makeTab("📱 الأجهزة")
+        val t4 = makeTab("⚡ الأدوات")
+        tabBar.addView(t1); tabBar.addView(t2); tabBar.addView(t3); tabBar.addView(t4)
         root.addView(tabBar)
 
         val scroll = ScrollView(this)
-        val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(28, 20, 28, 40) }
+        val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(28, 20, 28, 44) }
         scroll.addView(body); root.addView(scroll)
 
-        val p1 = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val p2 = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
-        val p3 = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
-
-        fun input(h: String, v: String, pass: Boolean = false) = EditText(this).apply {
-            hint = h; setText(v); setTextColor(Color.WHITE); setHintTextColor(Color.GRAY)
-            if (pass) inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        // بطاقة تسجيل الدخول (قابلة للطي)
+        val loginCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = boxBg("#0F172A", 24f, "#1E293B")
+            setPadding(28, 24, 28, 24)
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 0, 0, 20) }
         }
-        val etIp = input("IP الراوتر", prefs.getString("ip", "192.168.1.1") ?: "192.168.1.1")
-        val etUser = input("المستخدم", prefs.getString("user", "admin") ?: "admin")
-        val etPass = input("كلمة المرور", prefs.getString("pass", "") ?: "", true)
-        val btnGo = Button(this).apply { text = "اتصال وتحديث"; setBackgroundColor(Color.parseColor("#10B981")); setTextColor(Color.WHITE) }
-        p1.addView(etIp); p1.addView(etUser); p1.addView(etPass); p1.addView(btnGo)
-
-        val tvSignalInfo = TextView(this).apply {
-            text = "قراءات الإشارة ستظهر هنا..."
-            setTextColor(Color.WHITE); setBackgroundColor(Color.parseColor("#1E293B"))
-            setPadding(28, 28, 28, 28); textSize = 15f
+        fun inputField(h: String, v: String, isPass: Boolean = false) = EditText(this).apply {
+            hint = h; setText(v); setTextColor(Color.WHITE); setHintTextColor(Color.parseColor("#64748B"))
+            background = boxBg("#1E293B", 16f, "#334155"); setPadding(24, 18, 24, 18); textSize = 14f
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 0, 0, 12) }
+            if (isPass) inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
         }
-        p1.addView(tvSignalInfo)
+        val etIp = inputField("IP الراوتر", prefs.getString("ip", "192.168.1.1") ?: "192.168.1.1")
+        val etUser = inputField("اسم المستخدم", prefs.getString("user", "admin") ?: "admin")
+        val etPass = inputField("كلمة مرور الراوتر", prefs.getString("pass", "") ?: "", true)
+        val btnConnect = Button(this).apply {
+            text = "اتصال وتحديث البيانات"; setTextColor(Color.WHITE); textSize = 14f; setTypeface(null, Typeface.BOLD)
+            background = boxBg("#059669", 18f, "#10B981")
+        }
+        loginCard.addView(etIp); loginCard.addView(etUser); loginCard.addView(etPass); loginCard.addView(btnConnect)
+        body.addView(loginCard)
+
+        btnToggleLogin.setOnClickListener {
+            loginCard.visibility = if (loginCard.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+        }
+
+        val page1 = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val page2 = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
+        val page3 = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
+        val page4 = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
+
+        // --- صفحة 1: الإشارة ---
+        val qualityCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = boxBg("#0F172A", 24f, "#1E293B")
+            setPadding(28, 24, 28, 24)
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 0, 0, 14) }
+        }
+        val tvQualityTitle = TextView(this).apply {
+            text = "جودة الإشارة العامة: بانتظار القراءة"; setTextColor(Color.WHITE); textSize = 14f; setTypeface(null, Typeface.BOLD)
+        }
+        val barSignal = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100; progress = 0
+            layoutParams = LinearLayout.LayoutParams(-1, 24).apply { setMargins(0, 14, 0, 0) }
+        }
+        qualityCard.addView(tvQualityTitle); qualityCard.addView(barSignal)
+        page1.addView(qualityCard)
+
+        fun metricBox(label: String): Pair<LinearLayout, TextView> {
+            val b = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = boxBg("#0F172A", 22f, "#1E293B")
+                setPadding(24, 20, 24, 20)
+                layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(6, 6, 6, 6) }
+            }
+            val l = TextView(this).apply { text = label; setTextColor(Color.parseColor("#94A3B8")); textSize = 11f }
+            val v = TextView(this).apply { text = "-"; setTextColor(Color.WHITE); textSize = 17f; setTypeface(null, Typeface.BOLD) }
+            b.addView(l); b.addView(v)
+            return Pair(b, v)
+        }
+        fun addPair(v1: View, v2: View) {
+            val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            r.addView(v1); r.addView(v2); page1.addView(r)
+        }
+
+        val (bRsrp, tvRsrp) = metricBox("RSRP (قوة الإشارة)")
+        val (bSinr, tvSinr) = metricBox("SINR (نقاء الإشارة)")
+        addPair(bRsrp, bSinr)
+
+        val (bRsrq, tvRsrq) = metricBox("RSRQ (الجودة)")
+        val (bRssi, tvRssi) = metricBox("RSSI")
+        addPair(bRsrq, bRssi)
+
+        val (bBand, tvBand) = metricBox("التردد (EARFCN)")
+        val (bBw, tvBw) = metricBox("عرض النطاق (BW)")
+        addPair(bBand, bBw)
+
+        val (bPci, tvPci) = metricBox("PCI (القطاع)")
+        val (bGci, tvGci) = metricBox("GCI (الخلية)")
+        addPair(bPci, bGci)
+
+        // --- صفحة 2: الترددات ---
+        val bandCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = boxBg("#0F172A", 24f, "#1E293B")
+            setPadding(28, 28, 28, 28)
+        }
+        bandCard.addView(TextView(this).apply {
+            text = "اختيار وتثبيت ترددات 4G / 5G"; setTextColor(Color.WHITE); textSize = 16f; setTypeface(null, Typeface.BOLD)
+        })
 
         val bands = listOf("B1", "B3", "B7", "B8", "B20", "B28", "B38", "B40", "B41", "n78")
         val checks = mutableMapOf<String, CheckBox>()
-        val row1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val row2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val r1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, 18, 0, 8) }
+        val r2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, 0, 0, 18) }
         bands.forEachIndexed { i, b ->
-            val cb = CheckBox(this).apply { text = b; setTextColor(Color.WHITE); textSize = 11f; layoutParams = LinearLayout.LayoutParams(0, -2, 1f) }
+            val cb = CheckBox(this).apply {
+                text = b; setTextColor(Color.WHITE); textSize = 12f
+                layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+            }
             checks[b] = cb
-            if (i < 5) row1.addView(cb) else row2.addView(cb)
+            if (i < 5) r1.addView(cb) else r2.addView(cb)
         }
-        val btnBands = Button(this).apply { text = "فك القفل وتطبيق الترددات"; setBackgroundColor(Color.parseColor("#0284C7")); setTextColor(Color.WHITE) }
-        p1.addView(row1); p1.addView(row2); p1.addView(btnBands)
+        bandCard.addView(r1); bandCard.addView(r2)
 
-        val btnDev = Button(this).apply { text = "تحديث الأجهزة المتصلة"; setBackgroundColor(Color.parseColor("#0284C7")); setTextColor(Color.WHITE) }
-        val btnWifi = Button(this).apply { text = "إعدادات الواي فاي"; setBackgroundColor(Color.parseColor("#4F46E5")); setTextColor(Color.WHITE) }
-        val tvDev = TextView(this).apply { text = "الأجهزة ستظهر هنا..."; setTextColor(Color.WHITE); setBackgroundColor(Color.parseColor("#1E293B")); setPadding(24, 24, 24, 24) }
-        p2.addView(btnDev); p2.addView(btnWifi); p2.addView(tvDev)
+        bandCard.addView(TextView(this).apply {
+            text = "بروفايلات دمج سريعة:"; setTextColor(Color.parseColor("#94A3B8")); textSize = 12f; setPadding(0, 0, 0, 8)
+        })
+        val pRow1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, 0, 0, 10) }
+        val pRow2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, 0, 0, 18) }
 
-        val btnSms = Button(this).apply { text = "قراءة الرسائل (SMS)"; setBackgroundColor(Color.parseColor("#0284C7")); setTextColor(Color.WHITE) }
-        val tvSms = TextView(this).apply { text = "الرسائل ستظهر هنا..."; setTextColor(Color.WHITE); setBackgroundColor(Color.parseColor("#1E293B")); setPadding(24, 24, 24, 24) }
-        val btnReboot = Button(this).apply { text = "إعادة تشغيل الراوتر"; setBackgroundColor(Color.parseColor("#DC2626")); setTextColor(Color.WHITE) }
-        p3.addView(btnSms); p3.addView(tvSms); p3.addView(btnReboot)
-
-        body.addView(p1); body.addView(p2); body.addView(p3)
-
-        val btnWeb = Button(this).apply { text = "إظهار / إخفاء متصفح الراوتر"; setBackgroundColor(Color.parseColor("#334155")); setTextColor(Color.WHITE) }
-        val webBox = FrameLayout(this).apply { layoutParams = LinearLayout.LayoutParams(-1, 1000); visibility = View.GONE }
-        body.addView(btnWeb); body.addView(webBox)
-        setContentView(root)
-
-        fun showTab(i: Int) {
-            p1.visibility = if (i == 0) View.VISIBLE else View.GONE
-            p2.visibility = if (i == 1) View.VISIBLE else View.GONE
-            p3.visibility = if (i == 2) View.VISIBLE else View.GONE
+        fun makePreset(title: String, list: List<String>) = Button(this).apply {
+            text = title; setTextColor(Color.WHITE); textSize = 11f; isAllCaps = false
+            background = boxBg("#1E293B", 16f, "#334155")
+            layoutParams = LinearLayout.LayoutParams(0, 88, 1f).apply { setMargins(5, 0, 5, 0) }
+            setOnClickListener {
+                checks.values.forEach { it.isChecked = false }
+                list.forEach { checks[it]?.isChecked = true }
+            }
         }
-        bTab1.setOnClickListener { showTab(0) }
-        bTab2.setOnClickListener { showTab(1) }
-        bTab3.setOnClickListener { showTab(2) }
-
-        val bot = RouterBot(
-            context = this,
-            onSignal = { j ->
-                runOnUiThread {
-                    val earfcn = j.optString("Connection Info", "-")
-                    tvSignalInfo.text = """
-                        المزود: ${j.optString("Service Provider", "-")}
-                        RSRP: ${j.optString("RSRP", "-")} dBm  |  SINR: ${j.optString("SINR", "-")} dB
-                        RSRQ: ${j.optString("RSRQ", "-")} dB   |  RSSI: ${j.optString("RSSI", "-")} dBm
-                        التردد (EARFCN): $earfcn
-                        عرض النطاق: ${j.optString("Bandwidth Dl", "-")} / ${j.optString("Bandwidth Ul", "-")} MHz
-                        PCI: ${j.optString("PCI", "-")}  |  GCI: ${j.optString("GCI", "-")}
-                    """.trimIndent()
-                }
-            },
-            onTextResult = { txt, isDev -> runOnUiThread { if (isDev) tvDev.text = txt else tvSms.text = txt } },
-            onStatus = { msg -> runOnUiThread { tvStatus.text = "Sagemcom 5866T - $msg" } }
-        )
-        webBox.addView(bot.web)
-
-        btnGo.setOnClickListener {
-            val ip = etIp.text.toString().trim()
-            val u = etUser.text.toString().trim()
-            val p = etPass.text.toString().trim()
-            prefs.edit().putString("ip", ip).putString("user", u).putString("pass", p).apply()
-            bot.start(ip, u, p)
-        }
-        btnBands.setOnClickListener {
-            bot.setBands(checks.filter { it.value.isChecked }.keys.toList())
-            webBox.visibility = View.VISIBLE
-        }
-        btnDev.setOnClickListener { bot.loadDevices(etIp.text.toString().trim(), true) }
-        btnWifi.setOnClickListener { bot.openUrl("http://${etIp.text.toString().trim()}/#/wifi"); webBox.visibility = View.VISIBLE }
-        btnSms.setOnClickListener { bot.loadSms(etIp.text.toString().trim()) }
-        btnReboot.setOnClickListener { bot.openUrl("http://${etIp.text.toString().trim()}/#/mybox/maintenance"); webBox.visibility = View.VISIBLE }
-        btnWeb.setOnClickListener { webBox.visibility = if (webBox.visibility == View.VISIBLE) View.GONE else View.VISIBLE }
-    }
-}
+        pRow1.addView(makePreset("🚀 دمج 5G (B3+B7+n78)", listOf("B3", "B7", "n78")))
