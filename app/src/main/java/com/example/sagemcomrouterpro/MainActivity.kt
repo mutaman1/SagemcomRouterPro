@@ -202,14 +202,12 @@ class MainActivity : AppCompatActivity() {
                 list.forEach { checks[it]?.isChecked = true }
             }
         }
-        val bP1: Button = makePreset("دمج 5G", listOf("B3", "B7", "n78"))
-        val bP2: Button = makePreset("دمج 4G+", listOf("B1", "B3", "B7"))
-        val bP3: Button = makePreset("تغطية بعيدة", listOf("B8", "B20"))
-        val bP4: Button = makePreset("تلقائي Auto", bands)
-        pRow1.addView(bP1)
-        pRow1.addView(bP2)
-        pRow2.addView(bP3)
-        pRow2.addView(bP4)
+                val l1 = listOf("B3", "B7", "n78")
+        val l2 = listOf("B1", "B3", "B7")
+        val l3 = listOf("B8", "B20")
+        pRow1.addView(makePreset("دمج 5G", l1))
+        pRow1.addView(makePreset("دمج 4G+", l2))
+        pRow2.addView(makePreset("تغطية بعيدة", l3))
+        pRow2.addView(makePreset("تلقائي Auto", bands))
         bandCard.addView(pRow1)
         bandCard.addView(pRow2)
-
