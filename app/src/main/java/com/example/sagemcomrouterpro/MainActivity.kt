@@ -198,5 +198,5 @@ class MainActivity : AppCompatActivity() {
                 checks.values.forEach { it.isChecked = false }
                 list.forEach { checks[it]?.isChecked = true }
             }
-        }
-        pRow1.addView(makePreset("🚀 دمج 5G (B3+B7+n78)", listOf("B3", "B7", "n78")))
+        } 
+        pRow1.addView(makePreset("⚡ دمج 4G+ (B1+B3+B7)", listOf("B1", "B3", "B7")))
