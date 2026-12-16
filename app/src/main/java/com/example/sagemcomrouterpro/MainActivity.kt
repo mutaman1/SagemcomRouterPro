@@ -287,5 +287,7 @@ class MainActivity : AppCompatActivity() {
 val tvSms = TextView(this)
         tvSms.text = "الرسائل الواردة ستظهر هنا..."
         tvSms.setTextColor(Color.WHITE)
-        tvSms.background = box("#0F172A")
-        tvSms.setPadding(24, 24, 24, 24) 
+                tvSms.setPadding(24, 24, 24, 24)
+
+        val btnReboot = Button(this)
+        btnReboot.text = "إعادة تشغيل الراوتر"
