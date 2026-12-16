@@ -199,4 +199,10 @@ class MainActivity : AppCompatActivity() {
                 list.forEach { checks[it]?.isChecked = true }
             }
         } 
-        pRow1.addView(makePreset("⚡ دمج 4G+ (B1+B3+B7)", listOf("B1", "B3", "B7")))
+                val p1List = listOf("B3", "B7", "n78")
+        val p2List = listOf("B1", "B3", "B7")
+        val p3List = listOf("B8", "B20")
+        pRow1.addView(makePreset("دمج 5G", p1List))
+        pRow1.addView(makePreset("دمج 4G+", p2List))
+        pRow2.addView(makePreset("تغطية بعيدة", p3List))
+        pRow2.addView(makePreset("تلقائي Auto", bands))
