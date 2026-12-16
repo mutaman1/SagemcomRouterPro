@@ -253,27 +253,22 @@ class MainActivity : AppCompatActivity() {
         bandCard.addView(btnPreset4G)
         bandCard.addView(btnApplyBands)
         page2.addView(bandCard)
-
-               // --- صفحة 3: الأجهزة ---
         val btnDev = Button(this)
-        btnDev.text = "🔄 تحديث قائمة الأجهزة المتصلة"
+        btnDev.text = "تحديث قائمة الأجهزة"
         btnDev.setTextColor(Color.WHITE)
         btnDev.background = styleBox("#0284C7", "#38BDF8")
 
         val btnWifi = Button(this)
-        btnWifi.text = "📶 فتح إعدادات الواي فاي"
+        btnWifi.text = "فتح إعدادات الواي فاي"
         btnWifi.setTextColor(Color.WHITE)
         btnWifi.background = styleBox("#4F46E5", "#6366F1")
 
         val tvDev = TextView(this)
-        tvDev.text = "اضغط على تحديث لعرض الأجهزة المتصلة..."
+        tvDev.text = "اضغط على تحديث لعرض الأجهزة..."
         tvDev.setTextColor(Color.WHITE)
         tvDev.background = styleBox("#0F172A")
         tvDev.setPadding(24, 24, 24, 24)
 
         page3.addView(btnDev)
         page3.addView(btnWifi)
-         page3.addView(tvDev)
-
-        val tvSpeed = TextView(this)
-
+        page3.addView(tvDev)
