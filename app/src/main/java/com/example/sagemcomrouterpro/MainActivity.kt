@@ -254,7 +254,7 @@ class MainActivity : AppCompatActivity() {
         bandCard.addView(btnApplyBands)
         page2.addView(bandCard)
 
-        // --- صفحة 3: الأجهزة ---
+               // --- صفحة 3: الأجهزة ---
         val btnDev = Button(this)
         btnDev.text = "🔄 تحديث قائمة الأجهزة المتصلة"
         btnDev.setTextColor(Color.WHITE)
