@@ -240,8 +240,7 @@ class MainActivity : AppCompatActivity() {
         val webContainer = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 1100)
             visibility = View.GONE
-                                    fun cleanJsResult(raw: String?): String {
+                        fun cleanJsResult(raw: String?): String {
             if (raw == null || raw == "null") return ""
             return org.json.JSONTokener(raw).nextValue().toString()
         }
-
