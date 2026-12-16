@@ -289,5 +289,7 @@ val tvSms = TextView(this)
         tvSms.setTextColor(Color.WHITE)
                 tvSms.setPadding(24, 24, 24, 24)
 
-        val btnReboot = Button(this)
-        btnReboot.text = "إعادة تشغيل الراوتر"
+                val btnReboot = Button(this)
+        btnReboot.text = "Reboot Router"
+        btnReboot.setTextColor(Color.WHITE)
+        btnReboot.background = styleBox("#DC2626", "#EF4444")
