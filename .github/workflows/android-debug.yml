@@ -2,6 +2,12 @@ name: Android debug APK
 
 on:
   workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Branch to build'
+        required: true
+        default: 'feature/android-app-foundation'
+        type: string
   push:
     branches:
       - feature/android-app-foundation
