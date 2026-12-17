@@ -11,10 +11,12 @@ import android.webkit.WebResourceRequest
 import android.widget.Toast
 import android.graphics.Color
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import org.json.JSONObject
 
 class MainActivity : Activity() {
     private lateinit var webView: WebView
+    private lateinit var routerWebView: WebView
     private val dashboardUrl = "file:///android_asset/index.html"
     private val routerHost = "192.168.1.1"
     @Volatile private var routerUsername: String = "admin"
@@ -26,9 +28,31 @@ class MainActivity : Activity() {
         window.statusBarColor = Color.rgb(9, 15, 31)
         window.navigationBarColor = Color.rgb(9, 15, 31)
         window.decorView.systemUiVisibility = 0
+
+        val root = FrameLayout(this)
+
+        // The visible WebView always hosts the app dashboard.
         webView = WebView(this).apply {
-            layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
             setBackgroundColor(Color.rgb(9, 15, 31))
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.loadsImagesAutomatically = true
+            webChromeClient = WebChromeClient()
+            webViewClient = WebViewClient()
+            addJavascriptInterface(RouterBridge(), "RouterApp")
+            loadUrl(dashboardUrl)
+        }
+        root.addView(webView)
+
+        // Router login/session runs in a separate, nearly invisible WebView.
+        // This prevents navigation to 192.168.1.1 from replacing the dashboard.
+        routerWebView = WebView(this).apply {
+            layoutParams = FrameLayout.LayoutParams(1, 1)
+            alpha = 0.01f
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.loadsImagesAutomatically = true
@@ -36,26 +60,48 @@ class MainActivity : Activity() {
             webChromeClient = WebChromeClient()
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                    return request.url.host != routerHost
+                    val host = request.url.host
+                    return host != routerHost
                 }
+
                 @Deprecated("Deprecated in Android")
                 override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean {
                     return android.net.Uri.parse(url).host != routerHost
                 }
+
                 override fun onPageFinished(view: WebView, url: String) {
                     super.onPageFinished(view, url)
                     if (android.net.Uri.parse(url).host == routerHost && routerPassword.isNotEmpty()) {
                         val user = JSONObject.quote(routerUsername)
                         val pass = JSONObject.quote(routerPassword)
-                        val script = "(function(){var u=document.querySelector('input:not([type=password]):not([type=hidden])');var p=document.querySelector('input[type=password]');if(u){u.value=$user;u.dispatchEvent(new Event('input',{bubbles:true}));u.dispatchEvent(new Event('change',{bubbles:true}));}if(p){p.value=$pass;p.dispatchEvent(new Event('input',{bubbles:true}));p.dispatchEvent(new Event('change',{bubbles:true}));}})();"
+                        // Fill the router login form and submit it in the background.
+                        val script = """
+                            (function() {
+                              var u = document.querySelector('input:not([type=password]):not([type=hidden])');
+                              var p = document.querySelector('input[type=password]');
+                              if (!p) return;
+                              if (u) {
+                                u.value = $user;
+                                u.dispatchEvent(new Event('input', {bubbles:true}));
+                                u.dispatchEvent(new Event('change', {bubbles:true}));
+                              }
+                              p.value = $pass;
+                              p.dispatchEvent(new Event('input', {bubbles:true}));
+                              p.dispatchEvent(new Event('change', {bubbles:true}));
+                              var form = p.form || (u ? u.form : null);
+                              if (form) {
+                                var submit = form.querySelector('button[type=submit],input[type=submit],button:not([type])');
+                                if (submit) submit.click(); else if (form.requestSubmit) form.requestSubmit(); else form.submit();
+                              }
+                            })();
+                        """.trimIndent()
                         view.evaluateJavascript(script, null)
                     }
                 }
             }
-            addJavascriptInterface(RouterBridge(), "RouterApp")
-            loadUrl(dashboardUrl)
         }
-        setContentView(webView)
+        root.addView(routerWebView)
+        setContentView(root)
     }
 
     inner class RouterBridge {
@@ -73,19 +119,29 @@ class MainActivity : Activity() {
                 }
                 routerUsername = username
                 routerPassword = password
-                webView.loadUrl("http://$routerHost/")
+                webView.evaluateJavascript("window.setConnectionStatus && window.setConnectionStatus('جارٍ الاتصال بالراوتر')", null)
+                routerWebView.loadUrl("http://$routerHost/")
             }
         }
+
         @JavascriptInterface
-        fun showDashboard() { runOnUiThread { webView.loadUrl(dashboardUrl) } }
+        fun showDashboard() {
+            runOnUiThread {
+                routerPassword = ""
+                routerWebView.loadUrl("about:blank")
+                webView.loadUrl(dashboardUrl)
+            }
+        }
+
         @JavascriptInterface
         fun readRouterInfo() {
             runOnUiThread {
-                if (webView.url?.startsWith("http://$routerHost") != true && webView.url?.startsWith("https://$routerHost") != true) {
-                    Toast.makeText(this@MainActivity, "سجّل الدخول إلى الراوتر أولاً", Toast.LENGTH_SHORT).show()
+                val currentUrl = routerWebView.url.orEmpty()
+                if (!currentUrl.startsWith("http://$routerHost") && !currentUrl.startsWith("https://$routerHost")) {
+                    Toast.makeText(this@MainActivity, "اتصل بالراوتر أولاً", Toast.LENGTH_SHORT).show()
                     return@runOnUiThread
                 }
-                webView.evaluateJavascript("(document.body && document.body.innerText) || ''") { encodedText ->
+                routerWebView.evaluateJavascript("(document.body && document.body.innerText) || ''") { encodedText ->
                     webView.evaluateJavascript("window.receiveRouterText($encodedText)", null)
                 }
             }
@@ -95,9 +151,17 @@ class MainActivity : Activity() {
     @Deprecated("Deprecated in Android")
     override fun onBackPressed() {
         if (::webView.isInitialized && webView.url != dashboardUrl) {
-            routerPassword = ""
             webView.loadUrl(dashboardUrl)
-        } else super.onBackPressed()
+        } else {
+            routerPassword = ""
+            super.onBackPressed()
+        }
     }
-    override fun onDestroy() { routerPassword = ""; super.onDestroy() }
+
+    override fun onDestroy() {
+        routerPassword = ""
+        if (::routerWebView.isInitialized) routerWebView.destroy()
+        if (::webView.isInitialized) webView.destroy()
+        super.onDestroy()
+    }
 }
