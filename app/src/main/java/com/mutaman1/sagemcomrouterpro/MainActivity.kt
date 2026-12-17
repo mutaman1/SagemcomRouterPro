@@ -82,8 +82,26 @@ class MainActivity : Activity() {
 
                 override fun onPageFinished(view: WebView, url: String) {
                     super.onPageFinished(view, url)
-                    if (android.net.Uri.parse(url).host != routerHost ||
-                        routerPassword.isEmpty() || loginSubmissionTriggered || loginCheckInProgress) return
+                    if (android.net.Uri.parse(url).host != routerHost) return
+
+                    // After the one allowed submission, inspect only for a rate-limit warning.
+                    // Never fill the form or submit a second time on redirects.
+                    if (loginSubmissionTriggered) {
+                        view.evaluateJavascript(
+                            """
+                            (function() {
+                              var body = (document.body && document.body.innerText) || '';
+                              return /too many requests|for security reason/i.test(body);
+                            })();
+                            """.trimIndent()
+                        ) { blocked ->
+                            if (blocked == "true") {
+                                RouterBridge().onLoginBlocked()
+                            }
+                        }
+                        return
+                    }
+                    if (routerPassword.isEmpty() || loginCheckInProgress) return
 
                     // First inspect the page. Never submit again after a submission or a rate-limit warning.
                     loginCheckInProgress = true
