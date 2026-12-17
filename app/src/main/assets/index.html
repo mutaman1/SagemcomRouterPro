@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#090f1f"><title>Sagemcom 5G Manager Pro</title>
+<style>
+:root{color-scheme:dark;--bg:#090f1f;--panel:#121d33;--panel2:#172642;--cyan:#25d5ef;--blue:#438cff;--muted:#91a2bd;--white:#f5f8ff;--line:#263754}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% -10%,#173b63 0,transparent 42%),var(--bg);color:var(--white);font-family:Arial,Tahoma,sans-serif;min-height:100vh}
+header{padding:24px 20px 14px;display:flex;align-items:center;gap:13px}.logo{width:48px;height:48px;border-radius:15px;background:linear-gradient(145deg,#25d5ef,#386dff);display:grid;place-items:center;box-shadow:0 8px 25px #1bbbd544;font-size:25px}h1{font-size:18px;margin:0 0 5px}header small{color:var(--muted);font-size:12px}
+main{padding:8px 16px 95px}.connect{background:linear-gradient(120deg,#153f69,#17294b);border:1px solid #2d6793;border-radius:20px;padding:17px;margin-bottom:16px}.connect-top{display:flex;justify-content:space-between;align-items:center}.status{font-size:11px;color:#a6f5d6}.status:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#32d69b;margin-left:6px}
+button{border:0;border-radius:12px;background:linear-gradient(100deg,#16bcd8,#397dff);color:#fff;font-weight:bold;padding:13px 16px;font-size:14px;cursor:pointer}.connect button{width:100%;margin-top:14px}.input{display:flex;gap:8px;margin-top:12px}.input input{min-width:0;flex:1;background:#0b172b;border:1px solid #35516f;border-radius:10px;padding:11px;color:white;text-align:left;direction:ltr}
+.section-title{font-size:15px;margin:21px 2px 12px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}.card{background:linear-gradient(145deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:17px;padding:15px;min-height:112px}.card .label{font-size:12px;color:var(--muted)}.value{font-size:24px;font-weight:700;margin:11px 0 4px;direction:ltr;text-align:right}.unit{font-size:11px;color:var(--muted)}.wide{grid-column:1/-1}.feature{display:flex;align-items:center;gap:12px}.feature .symbol{font-size:22px;width:40px;height:40px;border-radius:12px;background:#1e4264;display:grid;place-items:center}.feature b{font-size:14px}.feature small{display:block;color:var(--muted);font-size:11px;margin-top:5px}
+.notice{color:var(--muted);font-size:11px;line-height:1.7;margin:15px 3px}.bottom{position:fixed;bottom:0;left:0;right:0;background:#0d1729ee;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:12px 4px 17px;backdrop-filter:blur(12px)}.bottom span{font-size:11px;color:var(--muted);text-align:center}.bottom b{display:block;font-size:19px;margin-bottom:4px;color:var(--cyan)}
+#routerPanel{display:none;background:#fff;color:#111;min-height:100vh}#routerPanel button{margin:10px;background:#176fbd}#routerPanel p{padding:12px;color:#333}
+#routerResult{white-space:pre-wrap;max-height:230px;overflow:auto;direction:ltr;text-align:left;font-size:11px;color:#c5d5ec;background:#0a1425;padding:12px;border-radius:12px;margin-top:12px}
+</style></head>
+<body>
+<div id="dashboard">
+<header><div class="logo">⌁</div><div><h1>Sagemcom 5G Manager Pro</h1><small>إدارة الراوتر • إصدار 2.0.0</small></div></header>
+<main>
+<section class="connect"><div class="connect-top"><b>اتصال الراوتر</b><span class="status" id="connectionStatus">غير متصل</span></div><div class="input"><input id="routerAddress" value="192.168.1.1" aria-label="عنوان الراوتر"></div><button onclick="connectRouter()">اتصال بالراوتر</button></section>
+<div class="section-title">مراقبة الشبكة</div>
+<div class="grid">
+<div class="card"><div class="label">قوة الإشارة RSRP</div><div class="value" id="rsrp">--</div><div class="unit">dBm</div></div>
+<div class="card"><div class="label">جودة الإشارة RSRQ</div><div class="value" id="rsrq">--</div><div class="unit">dB</div></div>
+<div class="card"><div class="label">نسبة التشويش SINR</div><div class="value" id="sinr">--</div><div class="unit">dB</div></div>
+<div class="card"><div class="label">RSSI</div><div class="value" id="rssi">--</div><div class="unit">dBm</div></div>
+<div class="card wide feature"><div class="symbol">▥</div><div><b id="networkType">لم تتم قراءة بيانات الشبكة</b><small id="provider">سجّل الدخول إلى لوحة الراوتر لقراءة الحالة</small></div></div>
+</div>
+<div class="section-title">أدوات الإدارة</div>
+<div class="grid">
+<div class="card feature"><div class="symbol">◉</div><div><b>الترددات و CA</b><small>اكتشاف معلومات النطاقات</small></div></div>
+<div class="card feature"><div class="symbol">▣</div><div><b>الأجهزة المتصلة</b><small>عرض قائمة الأجهزة</small></div></div>
+<div class="card feature"><div class="symbol">⇄</div><div><b>DNS</b><small>إعدادات DNS</small></div></div>
+<div class="card feature"><div class="symbol">◷</div><div><b>السرعة و Ping</b><small>اختبار الاتصال</small></div></div>
+</div>
+<p class="notice">ملاحظة: هذه النسخة التأسيسية تقرأ ما تعرضه واجهة الراوتر بعد تسجيل الدخول. قفل الترددات وتغيير الإعدادات لن يُفعّلا إلا بعد التحقق من دعم Firmware لها، لتجنب انقطاع الاتصال.</p>
+<button style="width:100%" onclick="readRouter()">قراءة بيانات الراوتر الآن</button>
+<div id="routerResult" style="display:none"></div>
+</main>
+<nav class="bottom"><span><b>⌂</b>الرئيسية</span><span><b>◉</b>الشبكة</span><span><b>▣</b>الأجهزة</span><span><b>⚙</b>الإعدادات</span></nav>
+</div>
+<script>
+function connectRouter(){const a=document.getElementById('routerAddress').value.trim();if(window.RouterApp){RouterApp.openRouter(a);document.getElementById('connectionStatus').textContent='افتح تسجيل الدخول';}else alert('افتح التطبيق على هاتف Android للاتصال بالراوتر');}
+function readRouter(){if(window.RouterApp)RouterApp.readRouterInfo();else alert('هذه الميزة تعمل داخل تطبيق Android');}
+function receiveRouterText(t){const text=String(t||'');document.getElementById('routerResult').style.display='block';document.getElementById('routerResult').textContent=text.slice(0,5000)||'لم يتم العثور على نص في الصفحة';const pick=(label)=>{const re=new RegExp(label+'\\s*[:：]?\\s*(-?\\d+(?:\\.\\d+)?)','i');const m=text.match(re);return m?m[1]:'--';};document.getElementById('rsrp').textContent=pick('RSRP');document.getElementById('rsrq').textContent=pick('RSRQ');document.getElementById('sinr').textContent=pick('SINR');document.getElementById('rssi').textContent=pick('RSSI');const provider=text.match(/Service Provider\\s*[:：]?\\s*([^\\n]+)/i);if(provider)document.getElementById('provider').textContent=provider[1].trim();if(/5G NR|NR5G/i.test(text))document.getElementById('networkType').textContent='تم رصد بيانات 5G';else if(/4G mobile|LTE/i.test(text))document.getElementById('networkType').textContent='تم رصد بيانات 4G/LTE';else document.getElementById('networkType').textContent='تمت قراءة صفحة الراوتر';document.getElementById('connectionStatus').textContent='تم الاتصال';}
+</script></body></html>
