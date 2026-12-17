@@ -10,6 +10,7 @@ import android.webkit.WebViewClient
 import android.webkit.WebResourceRequest
 import android.widget.Toast
 import android.graphics.Color
+import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import org.json.JSONObject
@@ -38,6 +39,9 @@ class MainActivity : Activity() {
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
             setBackgroundColor(Color.rgb(9, 15, 31))
+            isClickable = true
+            isFocusable = true
+            isFocusableInTouchMode = true
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.loadsImagesAutomatically = true
@@ -47,12 +51,17 @@ class MainActivity : Activity() {
             loadUrl(dashboardUrl)
         }
         root.addView(webView)
+        webView.requestFocus()
 
         // Router login/session runs in a separate, nearly invisible WebView.
         // This prevents navigation to 192.168.1.1 from replacing the dashboard.
         routerWebView = WebView(this).apply {
             layoutParams = FrameLayout.LayoutParams(1, 1)
-            alpha = 0.01f
+            visibility = View.INVISIBLE
+            isClickable = false
+            isFocusable = false
+            isFocusableInTouchMode = false
+            alpha = 0f
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.loadsImagesAutomatically = true
