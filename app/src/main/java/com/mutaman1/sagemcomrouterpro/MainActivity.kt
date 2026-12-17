@@ -22,6 +22,8 @@ class MainActivity : Activity() {
     private val routerHost = "192.168.1.1"
     @Volatile private var routerUsername: String = "admin"
     @Volatile private var routerPassword: String = ""
+    @Volatile private var loginCheckInProgress: Boolean = false
+    @Volatile private var loginSubmissionTriggered: Boolean = false
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -80,31 +82,59 @@ class MainActivity : Activity() {
 
                 override fun onPageFinished(view: WebView, url: String) {
                     super.onPageFinished(view, url)
-                    if (android.net.Uri.parse(url).host == routerHost && routerPassword.isNotEmpty()) {
-                        val user = JSONObject.quote(routerUsername)
-                        val pass = JSONObject.quote(routerPassword)
-                        // Fill the router login form and submit it in the background.
-                        val script = """
-                            (function() {
-                              var u = document.querySelector('input:not([type=password]):not([type=hidden])');
-                              var p = document.querySelector('input[type=password]');
-                              if (!p) return;
-                              if (u) {
-                                u.value = $user;
-                                u.dispatchEvent(new Event('input', {bubbles:true}));
-                                u.dispatchEvent(new Event('change', {bubbles:true}));
-                              }
-                              p.value = $pass;
-                              p.dispatchEvent(new Event('input', {bubbles:true}));
-                              p.dispatchEvent(new Event('change', {bubbles:true}));
-                              var form = p.form || (u ? u.form : null);
-                              if (form) {
-                                var submit = form.querySelector('button[type=submit],input[type=submit],button:not([type])');
-                                if (submit) submit.click(); else if (form.requestSubmit) form.requestSubmit(); else form.submit();
-                              }
-                            })();
+                    if (android.net.Uri.parse(url).host != routerHost ||
+                        routerPassword.isEmpty() || loginSubmissionTriggered || loginCheckInProgress) return
+
+                    // First inspect the page. Never submit again after a submission or a rate-limit warning.
+                    loginCheckInProgress = true
+                    view.evaluateJavascript(
+                        """
+                        (function() {
+                          var body = (document.body && document.body.innerText) || '';
+                          if (/too many requests|for security reason/i.test(body)) return 'blocked';
+                          return document.querySelector('input[type=password]') ? 'ready' : 'no_form';
+                        })();
                         """.trimIndent()
-                        view.evaluateJavascript(script, null)
+                    ) { result ->
+                        loginCheckInProgress = false
+                        when (result) {
+                            "\"blocked\"" -> {
+                                routerPassword = ""
+                                webView.evaluateJavascript(
+                                    "window.setConnectionStatus && window.setConnectionStatus('حظر مؤقت من الراوتر؛ أوقفنا المحاولة')",
+                                    null
+                                )
+                            }
+                            "\"ready\"" -> {
+                                if (loginSubmissionTriggered || routerPassword.isEmpty()) return@evaluateJavascript
+                                loginSubmissionTriggered = true
+                                val user = JSONObject.quote(routerUsername)
+                                val pass = JSONObject.quote(routerPassword)
+                                val submitScript = """
+                                    (function() {
+                                      var u = document.querySelector('input:not([type=password]):not([type=hidden])');
+                                      var p = document.querySelector('input[type=password]');
+                                      if (!p) return;
+                                      if (u) {
+                                        u.value = $user;
+                                        u.dispatchEvent(new Event('input', {bubbles:true}));
+                                        u.dispatchEvent(new Event('change', {bubbles:true}));
+                                      }
+                                      p.value = $pass;
+                                      p.dispatchEvent(new Event('input', {bubbles:true}));
+                                      p.dispatchEvent(new Event('change', {bubbles:true}));
+                                      var form = p.form || (u ? u.form : null);
+                                      if (form) {
+                                        var submit = form.querySelector('button[type=submit],input[type=submit],button:not([type])');
+                                        if (submit) submit.click();
+                                        else if (form.requestSubmit) form.requestSubmit();
+                                        else form.submit();
+                                      }
+                                    })();
+                                """.trimIndent()
+                                view.evaluateJavascript(submitScript, null)
+                            }
+                        }
                     }
                 }
             }
@@ -114,6 +144,19 @@ class MainActivity : Activity() {
     }
 
     inner class RouterBridge {
+        @JavascriptInterface
+        fun onLoginBlocked() {
+            runOnUiThread {
+                routerPassword = ""
+                loginCheckInProgress = false
+                webView.evaluateJavascript(
+                    "window.setConnectionStatus && window.setConnectionStatus('حظر مؤقت من الراوتر؛ أوقفنا المحاولة')",
+                    null
+                )
+                Toast.makeText(this@MainActivity, "الراوتر أوقف تسجيل الدخول مؤقتاً. لا تحاول مجدداً الآن.", Toast.LENGTH_LONG).show()
+            }
+        }
+
         @JavascriptInterface
         fun openRouter(address: String, username: String, password: String) {
             runOnUiThread {
@@ -128,6 +171,8 @@ class MainActivity : Activity() {
                 }
                 routerUsername = username
                 routerPassword = password
+                loginCheckInProgress = false
+                loginSubmissionTriggered = false
                 webView.evaluateJavascript("window.setConnectionStatus && window.setConnectionStatus('جارٍ الاتصال بالراوتر')", null)
                 routerWebView.loadUrl("http://$routerHost/")
             }
@@ -137,6 +182,8 @@ class MainActivity : Activity() {
         fun showDashboard() {
             runOnUiThread {
                 routerPassword = ""
+                loginCheckInProgress = false
+                loginSubmissionTriggered = false
                 routerWebView.loadUrl("about:blank")
                 webView.loadUrl(dashboardUrl)
             }
@@ -150,8 +197,18 @@ class MainActivity : Activity() {
                     Toast.makeText(this@MainActivity, "اتصل بالراوتر أولاً", Toast.LENGTH_SHORT).show()
                     return@runOnUiThread
                 }
-                routerWebView.evaluateJavascript("(document.body && document.body.innerText) || ''") { encodedText ->
-                    webView.evaluateJavascript("window.receiveRouterText($encodedText)", null)
+                routerWebView.evaluateJavascript("!!document.querySelector('input[type=password]')") { loginRequired ->
+                    if (loginRequired == "true") {
+                        webView.evaluateJavascript(
+                            "window.setConnectionStatus && window.setConnectionStatus('تسجيل الدخول غير مؤكد؛ راجع بيانات الدخول أو رسالة الراوتر')",
+                            null
+                        )
+                        Toast.makeText(this@MainActivity, "لم يكتمل تسجيل الدخول إلى الراوتر بعد.", Toast.LENGTH_SHORT).show()
+                    } else {
+                        routerWebView.evaluateJavascript("(document.body && document.body.innerText) || ''") { encodedText ->
+                            webView.evaluateJavascript("window.receiveRouterText($encodedText)", null)
+                        }
+                    }
                 }
             }
         }
