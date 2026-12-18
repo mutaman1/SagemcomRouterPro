@@ -147,69 +147,87 @@ class MainActivity : Activity() {
                     }
                     if (routerPassword.isEmpty() || loginCheckInProgress) return
 
-                    // First inspect the page. Never submit again after a submission or a rate-limit warning.
-                    loginCheckInProgress = true
-                    view.evaluateJavascript(
-                        """
-                        (function() {
-                          var body = (document.body && document.body.innerText) || '';
-                          if (/too many requests|for security reason/i.test(body)) return 'blocked';
-                          return document.querySelector('input[type=password]') ? 'ready' : 'no_form';
-                        })();
-                        """.trimIndent()
-                    ) { result ->
-                        loginCheckInProgress = false
-                        when (result) {
-                            "\"blocked\"" -> {
-                                routerPassword = ""
-                                webView.evaluateJavascript(
-                                    "window.setConnectionStatus && window.setConnectionStatus('حظر مؤقت من الراوتر؛ أوقفنا المحاولة')",
-                                    null
-                                )
-                            }
-                            "\"no_form\"" -> {
-                                routerPassword = ""
-                                webView.evaluateJavascript(
-                                    "window.setConnectionStatus && window.setConnectionStatus('تم فتح صفحة الراوتر لكن لم يظهر نموذج تسجيل الدخول؛ جرّب قراءة البيانات')",
-                                    null
-                                )
-                            }
-                            "\"ready\"" -> {
-                                if (loginSubmissionTriggered || routerPassword.isEmpty()) return@evaluateJavascript
-                                loginSubmissionTriggered = true
-                                val user = JSONObject.quote(routerUsername)
-                                val pass = JSONObject.quote(routerPassword)
-                                val submitScript = """
-                                    (function() {
-                                      var u = document.querySelector('input:not([type=password]):not([type=hidden])');
-                                      var p = document.querySelector('input[type=password]');
-                                      if (!p) return;
-                                      if (u) {
-                                        u.value = $user;
-                                        u.dispatchEvent(new Event('input', {bubbles:true}));
-                                        u.dispatchEvent(new Event('change', {bubbles:true}));
-                                      }
-                                      p.value = $pass;
-                                      p.dispatchEvent(new Event('input', {bubbles:true}));
-                                      p.dispatchEvent(new Event('change', {bubbles:true}));
-                                      var form = p.form || (u ? u.form : null);
-                                      if (form) {
-                                        var submit = form.querySelector('button[type=submit],input[type=submit],button:not([type])');
-                                        if (submit) submit.click();
-                                        else if (form.requestSubmit) form.requestSubmit();
-                                        else form.submit();
-                                      }
-                                    })();
-                                """.trimIndent()
-                                view.evaluateJavascript(submitScript, null)
-                            }
-                        }
+                    // The router loads its login form asynchronously from /views/login.html.
+                    // Wait for that view to be inserted before inspecting or submitting credentials.
+                    if (!loginCheckInProgress) {
+                        loginCheckInProgress = true
+                        waitForLoginForm()
                     }
                 }
             }
         }
         root.addView(routerWebView)
         setContentView(root)
+    }
+
+    private fun waitForLoginForm(attempt: Int = 0) {
+        routerWebView.evaluateJavascript(
+            """
+            (function() {
+              var body = (document.body && document.body.innerText) || '';
+              if (/too many requests|for security reason/i.test(body)) return 'blocked';
+              return document.querySelector('input[type=password]') ? 'ready' : 'waiting';
+            })();
+            """.trimIndent()
+        ) { result ->
+            when (result) {
+                "\"blocked\"" -> {
+                    loginCheckInProgress = false
+                    RouterBridge().onLoginBlocked()
+                }
+                "\"ready\"" -> {
+                    loginCheckInProgress = false
+                    submitRouterLogin()
+                }
+                else -> {
+                    if (attempt < 40 && !routerPassword.isEmpty() && !loginSubmissionTriggered) {
+                        routerWebView.postDelayed({ waitForLoginForm(attempt + 1) }, 300)
+                    } else {
+                        setConnectionFailure("لم تظهر صفحة تسجيل الدخول بعد تحميل واجهة الراوتر. أعد المحاولة لاحقاً.")
+                    }
+                }
+            }
+        }
+    }
+
+    private fun submitRouterLogin() {
+        if (loginSubmissionTriggered || routerPassword.isEmpty()) return
+        loginSubmissionTriggered = true
+        val user = JSONObject.quote(routerUsername)
+        val pass = JSONObject.quote(routerPassword)
+        val submitScript = """
+            (function() {
+              var p = document.querySelector('input[type=password]');
+              if (!p) return 'missing_password';
+              var form = p.form;
+              var u = form
+                ? form.querySelector('input:not([type=password]):not([type=hidden])')
+                : document.querySelector('input:not([type=password]):not([type=hidden])');
+              if (u) {
+                u.value = $user;
+                u.dispatchEvent(new Event('input', {bubbles:true}));
+                u.dispatchEvent(new Event('change', {bubbles:true}));
+              }
+              p.value = $pass;
+              p.dispatchEvent(new Event('input', {bubbles:true}));
+              p.dispatchEvent(new Event('change', {bubbles:true}));
+              if (form) {
+                var submit = form.querySelector('button[type=submit],input[type=submit],button:not([type])');
+                if (submit) submit.click();
+                else if (form.requestSubmit) form.requestSubmit();
+                else form.submit();
+                return 'submitted';
+              }
+              var button = document.querySelector('button[type=submit],input[type=submit]');
+              if (button) { button.click(); return 'submitted'; }
+              return 'no_submit_control';
+            })();
+        """.trimIndent()
+        routerWebView.evaluateJavascript(submitScript) { result ->
+            if (result == "\"missing_password\"" || result == "\"no_submit_control\"") {
+                setConnectionFailure("ظهرت صفحة الدخول لكن تعذر تحديد زر تسجيل الدخول. لم نكرر إرسال البيانات.")
+            }
+        }
     }
 
     private fun setConnectionFailure(message: String) {
