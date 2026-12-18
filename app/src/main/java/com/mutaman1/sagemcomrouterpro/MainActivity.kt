@@ -73,6 +73,7 @@ class MainActivity : Activity() {
             settings.loadsImagesAutomatically = true
             settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
             webChromeClient = WebChromeClient()
+            addJavascriptInterface(RouterBridge(), "RouterApp")
             webViewClient = object : WebViewClient() {
                 override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): android.webkit.WebResourceResponse? {
                     if (request.url.host == routerHost) {
@@ -118,6 +119,7 @@ class MainActivity : Activity() {
                 override fun onPageFinished(view: WebView, url: String) {
                     super.onPageFinished(view, url)
                     if (android.net.Uri.parse(url).host != routerHost) return
+                    installApiResponseMonitor(view)
 
                     // After the one allowed submission, inspect the result without ever resubmitting.
                     if (loginSubmissionTriggered) {
@@ -158,6 +160,50 @@ class MainActivity : Activity() {
         }
         root.addView(routerWebView)
         setContentView(root)
+    }
+
+    private fun installApiResponseMonitor(view: WebView) {
+        view.evaluateJavascript(
+            """
+            (function() {
+              if (window.__routerApiMonitorInstalled) return;
+              window.__routerApiMonitorInstalled = true;
+              function report(url, status) {
+                try {
+                  var path = new URL(url, location.href).pathname;
+                  if (path === '/api/v1/login' || path === '/api/v1/get_user') {
+                    if (window.RouterApp && window.RouterApp.onRouterApiResponse) {
+                      window.RouterApp.onRouterApiResponse(path, Number(status) || 0);
+                    }
+                  }
+                } catch (e) {}
+              }
+              var originalOpen = XMLHttpRequest.prototype.open;
+              XMLHttpRequest.prototype.open = function(method, url) {
+                this.__routerApiUrl = url;
+                return originalOpen.apply(this, arguments);
+              };
+              var originalSend = XMLHttpRequest.prototype.send;
+              XMLHttpRequest.prototype.send = function() {
+                this.addEventListener('loadend', function() {
+                  if (this.__routerApiUrl) report(this.__routerApiUrl, this.status);
+                });
+                return originalSend.apply(this, arguments);
+              };
+              if (window.fetch) {
+                var originalFetch = window.fetch;
+                window.fetch = function() {
+                  var requestUrl = arguments[0] && arguments[0].url ? arguments[0].url : arguments[0];
+                  return originalFetch.apply(this, arguments).then(function(response) {
+                    report(requestUrl, response.status);
+                    return response;
+                  });
+                };
+              }
+            })();
+            """.trimIndent(),
+            null
+        )
     }
 
     private fun waitForLoginForm(attempt: Int = 0) {
@@ -245,6 +291,31 @@ class MainActivity : Activity() {
         fun getObservedRouterRequests(): String {
             val snapshot = synchronized(observedRouterRequests) { observedRouterRequests.toList() }
             return JSONArray(snapshot).toString()
+        }
+
+        @JavascriptInterface
+        fun onRouterApiResponse(path: String, status: Int) {
+            runOnUiThread {
+                if (path == "/api/v1/login" && status in 200..299) {
+                    webView.evaluateJavascript(
+                        "window.setConnectionStatus && window.setConnectionStatus('تم إرسال طلب الدخول؛ جارٍ التحقق من الحساب')",
+                        null
+                    )
+                }
+                if (path == "/api/v1/get_user" && status in 200..299) {
+                    routerPassword = ""
+                    loginCheckInProgress = false
+                    loginSubmissionTriggered = false
+                    routerConnectionStarted = true
+                    webView.evaluateJavascript(
+                        "window.setConnectionStatus && window.setConnectionStatus('متصل بالراوتر')",
+                        null
+                    )
+                    Toast.makeText(this@MainActivity, "تم الاتصال بالراوتر بنجاح", Toast.LENGTH_SHORT).show()
+                } else if (path == "/api/v1/login" && status in 400..599) {
+                    setConnectionFailure("رفض الراوتر طلب تسجيل الدخول (HTTP $status). تحقق من بيانات الدخول.")
+                }
+            }
         }
 
         @JavascriptInterface
