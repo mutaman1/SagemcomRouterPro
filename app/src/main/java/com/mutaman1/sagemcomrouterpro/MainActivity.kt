@@ -27,6 +27,9 @@ class MainActivity : Activity() {
     @Volatile private var loginCheckInProgress: Boolean = false
     @Volatile private var loginSubmissionTriggered: Boolean = false
     @Volatile private var routerConnectionStarted: Boolean = false
+    @Volatile private var loginBlockedUntilMs: Long = 0L
+    @Volatile private var loginConfirmed: Boolean = false
+    private var loginTimeoutRunnable: Runnable? = null
     private val observedRouterRequests = java.util.Collections.synchronizedSet(LinkedHashSet<String>())
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -109,10 +112,14 @@ class MainActivity : Activity() {
                 override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: android.webkit.WebResourceResponse) {
                     super.onReceivedHttpError(view, request, response)
                     if (request.isForMainFrame && request.url.host == routerHost) {
-                        webView.evaluateJavascript(
-                            "window.setConnectionStatus && window.setConnectionStatus('رد الراوتر برمز HTTP ${response.statusCode}')",
-                            null
-                        )
+                        if (response.statusCode == 429) {
+                            RouterBridge().onLoginBlocked()
+                        } else {
+                            webView.evaluateJavascript(
+                                "window.setConnectionStatus && window.setConnectionStatus('رد الراوتر برمز HTTP ${response.statusCode}')",
+                                null
+                            )
+                        }
                     }
                 }
 
@@ -120,6 +127,7 @@ class MainActivity : Activity() {
                     super.onPageFinished(view, url)
                     if (android.net.Uri.parse(url).host != routerHost) return
                     installApiResponseMonitor(view)
+                    monitorApiResponsesDuringStartup(view, 0)
 
                     // After the one allowed submission, inspect the result without ever resubmitting.
                     if (loginSubmissionTriggered) {
@@ -171,7 +179,7 @@ class MainActivity : Activity() {
               function report(url, status) {
                 try {
                   var path = new URL(url, location.href).pathname;
-                  if (path === '/api/v1/login' || path === '/api/v1/get_user') {
+                  if (path.indexOf('/api/v1/') === 0) {
                     if (window.RouterApp && window.RouterApp.onRouterApiResponse) {
                       window.RouterApp.onRouterApiResponse(path, Number(status) || 0);
                     }
@@ -204,6 +212,16 @@ class MainActivity : Activity() {
             """.trimIndent(),
             null
         )
+    }
+
+    private fun monitorApiResponsesDuringStartup(view: WebView, attempt: Int) {
+        if (attempt >= 20 || view.url?.startsWith("http://$routerHost") != true) return
+        view.postDelayed({
+            if (view.url?.startsWith("http://$routerHost") == true) {
+                installApiResponseMonitor(view)
+                monitorApiResponsesDuringStartup(view, attempt + 1)
+            }
+        }, 250)
     }
 
     private fun waitForLoginForm(attempt: Int = 0) {
@@ -272,8 +290,28 @@ class MainActivity : Activity() {
         routerWebView.evaluateJavascript(submitScript) { result ->
             if (result == "\"missing_password\"" || result == "\"no_submit_control\"") {
                 setConnectionFailure("ظهرت صفحة الدخول لكن تعذر تحديد زر تسجيل الدخول. لم نكرر إرسال البيانات.")
+            } else {
+                startLoginConfirmationTimeout()
             }
         }
+    }
+
+    private fun startLoginConfirmationTimeout() {
+        loginTimeoutRunnable?.let { routerWebView.removeCallbacks(it) }
+        val timeout = Runnable {
+            if (!loginConfirmed && android.os.SystemClock.elapsedRealtime() >= loginBlockedUntilMs) {
+                routerPassword = ""
+                loginCheckInProgress = false
+                loginSubmissionTriggered = false
+                routerConnectionStarted = false
+                webView.evaluateJavascript(
+                    "window.setConnectionStatus && window.setConnectionStatus('انتهت مهلة الاتصال: لم يؤكد الراوتر نجاح تسجيل الدخول. لم نكرر الطلب.')",
+                    null
+                )
+            }
+        }
+        loginTimeoutRunnable = timeout
+        routerWebView.postDelayed(timeout, 20000)
     }
 
     private fun setConnectionFailure(message: String) {
@@ -281,6 +319,9 @@ class MainActivity : Activity() {
         loginCheckInProgress = false
         loginSubmissionTriggered = false
         routerConnectionStarted = false
+        loginConfirmed = false
+        loginTimeoutRunnable?.let { if (::routerWebView.isInitialized) routerWebView.removeCallbacks(it) }
+        loginTimeoutRunnable = null
         runOnUiThread {
             webView.evaluateJavascript("window.setConnectionStatus && window.setConnectionStatus(" + JSONObject.quote(message) + ")", null)
         }
@@ -302,7 +343,14 @@ class MainActivity : Activity() {
                         null
                     )
                 }
+                if (status == 429) {
+                    onLoginBlocked()
+                    return@runOnUiThread
+                }
                 if (path == "/api/v1/get_user" && status in 200..299) {
+                    loginConfirmed = true
+                    loginTimeoutRunnable?.let { routerWebView.removeCallbacks(it) }
+                    loginTimeoutRunnable = null
                     routerPassword = ""
                     loginCheckInProgress = false
                     loginSubmissionTriggered = false
@@ -312,8 +360,8 @@ class MainActivity : Activity() {
                         null
                     )
                     Toast.makeText(this@MainActivity, "تم الاتصال بالراوتر بنجاح", Toast.LENGTH_SHORT).show()
-                } else if (path == "/api/v1/login" && status in 400..599) {
-                    setConnectionFailure("رفض الراوتر طلب تسجيل الدخول (HTTP $status). تحقق من بيانات الدخول.")
+                } else if ((path == "/api/v1/login" || path == "/api/v1/login-params" || path == "/api/v1/get_user") && status in 400..599) {
+                    setConnectionFailure("رفض الراوتر طلب الاتصال (HTTP $status). أوقفنا المحاولة التلقائية.")
                 }
             }
         }
@@ -325,8 +373,11 @@ class MainActivity : Activity() {
                 loginCheckInProgress = false
                 loginSubmissionTriggered = false
                 routerConnectionStarted = false
+                loginBlockedUntilMs = android.os.SystemClock.elapsedRealtime() + 60000
+                loginTimeoutRunnable?.let { routerWebView.removeCallbacks(it) }
+                loginTimeoutRunnable = null
                 webView.evaluateJavascript(
-                    "window.setConnectionStatus && window.setConnectionStatus('حظر مؤقت من الراوتر؛ أوقفنا المحاولة')",
+                    "window.setConnectionStatus && window.setConnectionStatus('حظر مؤقت (HTTP 429)؛ انتظر دقيقة قبل إعادة المحاولة')",
                     null
                 )
                 Toast.makeText(this@MainActivity, "الراوتر أوقف تسجيل الدخول مؤقتاً. لا تحاول مجدداً الآن.", Toast.LENGTH_LONG).show()
@@ -345,11 +396,18 @@ class MainActivity : Activity() {
                     Toast.makeText(this@MainActivity, "أدخل اسم المستخدم وكلمة المرور", Toast.LENGTH_SHORT).show()
                     return@runOnUiThread
                 }
+                if (android.os.SystemClock.elapsedRealtime() < loginBlockedUntilMs) {
+                    Toast.makeText(this@MainActivity, "الراوتر فرض حظراً مؤقتاً. انتظر دقيقة قبل إعادة المحاولة.", Toast.LENGTH_LONG).show()
+                    return@runOnUiThread
+                }
                 if (routerConnectionStarted || loginCheckInProgress || loginSubmissionTriggered) {
                     Toast.makeText(this@MainActivity, "محاولة الاتصال السابقة ما زالت قائمة. لن نرسل طلب تسجيل دخول مكرراً.", Toast.LENGTH_LONG).show()
                     return@runOnUiThread
                 }
                 routerConnectionStarted = true
+                loginConfirmed = false
+                loginTimeoutRunnable?.let { routerWebView.removeCallbacks(it) }
+                loginTimeoutRunnable = null
                 synchronized(observedRouterRequests) { observedRouterRequests.clear() }
                 routerUsername = username
                 routerPassword = password
@@ -366,6 +424,9 @@ class MainActivity : Activity() {
                 loginCheckInProgress = false
                 loginSubmissionTriggered = false
                 routerConnectionStarted = false
+                loginConfirmed = false
+                loginTimeoutRunnable?.let { routerWebView.removeCallbacks(it) }
+                loginTimeoutRunnable = null
                 routerWebView.loadUrl("about:blank")
                 webView.loadUrl(dashboardUrl)
             }
@@ -408,6 +469,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         routerPassword = ""
+        loginTimeoutRunnable?.let { if (::routerWebView.isInitialized) routerWebView.removeCallbacks(it) }
         if (::routerWebView.isInitialized) routerWebView.destroy()
         if (::webView.isInitialized) webView.destroy()
         super.onDestroy()
