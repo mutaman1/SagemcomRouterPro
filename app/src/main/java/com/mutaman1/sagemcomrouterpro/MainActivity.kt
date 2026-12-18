@@ -98,23 +98,49 @@ class MainActivity : Activity() {
                     return android.net.Uri.parse(url).host != routerHost
                 }
 
+                override fun onReceivedError(view: WebView, request: WebResourceRequest, error: android.webkit.WebResourceError) {
+                    super.onReceivedError(view, request, error)
+                    if (request.isForMainFrame && request.url.host == routerHost) {
+                        setConnectionFailure("تعذر تحميل صفحة الراوتر: ${error.description}")
+                    }
+                }
+
+                override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: android.webkit.WebResourceResponse) {
+                    super.onReceivedHttpError(view, request, response)
+                    if (request.isForMainFrame && request.url.host == routerHost) {
+                        webView.evaluateJavascript(
+                            "window.setConnectionStatus && window.setConnectionStatus('رد الراوتر برمز HTTP ${response.statusCode}')",
+                            null
+                        )
+                    }
+                }
+
                 override fun onPageFinished(view: WebView, url: String) {
                     super.onPageFinished(view, url)
                     if (android.net.Uri.parse(url).host != routerHost) return
 
-                    // After the one allowed submission, inspect only for a rate-limit warning.
-                    // Never fill the form or submit a second time on redirects.
+                    // After the one allowed submission, inspect the result without ever resubmitting.
                     if (loginSubmissionTriggered) {
                         view.evaluateJavascript(
                             """
                             (function() {
                               var body = (document.body && document.body.innerText) || '';
-                              return /too many requests|for security reason/i.test(body);
+                              if (/too many requests|for security reason/i.test(body)) return 'blocked';
+                              if (document.querySelector('input[type=password]')) return 'login_form';
+                              return 'loaded';
                             })();
                             """.trimIndent()
-                        ) { blocked ->
-                            if (blocked == "true") {
-                                RouterBridge().onLoginBlocked()
+                        ) { result ->
+                            when (result) {
+                                "\"blocked\"" -> RouterBridge().onLoginBlocked()
+                                "\"login_form\"" -> setConnectionFailure("الراوتر لم يقبل تسجيل الدخول أو ما زال يعرض صفحة الدخول. تحقق من بيانات الدخول ثم أعد المحاولة بعد التأكد من عدم وجود حظر مؤقت.")
+                                "\"loaded\"" -> {
+                                    routerPassword = ""
+                                    webView.evaluateJavascript(
+                                        "window.setConnectionStatus && window.setConnectionStatus('تم تحميل صفحة الراوتر؛ اضغط قراءة بيانات الراوتر')",
+                                        null
+                                    )
+                                }
                             }
                         }
                         return
@@ -138,6 +164,13 @@ class MainActivity : Activity() {
                                 routerPassword = ""
                                 webView.evaluateJavascript(
                                     "window.setConnectionStatus && window.setConnectionStatus('حظر مؤقت من الراوتر؛ أوقفنا المحاولة')",
+                                    null
+                                )
+                            }
+                            "\"no_form\"" -> {
+                                routerPassword = ""
+                                webView.evaluateJavascript(
+                                    "window.setConnectionStatus && window.setConnectionStatus('تم فتح صفحة الراوتر لكن لم يظهر نموذج تسجيل الدخول؛ جرّب قراءة البيانات')",
                                     null
                                 )
                             }
@@ -179,6 +212,16 @@ class MainActivity : Activity() {
         setContentView(root)
     }
 
+    private fun setConnectionFailure(message: String) {
+        routerPassword = ""
+        loginCheckInProgress = false
+        loginSubmissionTriggered = false
+        routerConnectionStarted = false
+        runOnUiThread {
+            webView.evaluateJavascript("window.setConnectionStatus && window.setConnectionStatus(" + JSONObject.quote(message) + ")", null)
+        }
+    }
+
     inner class RouterBridge {
         @JavascriptInterface
         fun getObservedRouterRequests(): String {
@@ -191,6 +234,8 @@ class MainActivity : Activity() {
             runOnUiThread {
                 routerPassword = ""
                 loginCheckInProgress = false
+                loginSubmissionTriggered = false
+                routerConnectionStarted = false
                 webView.evaluateJavascript(
                     "window.setConnectionStatus && window.setConnectionStatus('حظر مؤقت من الراوتر؛ أوقفنا المحاولة')",
                     null
