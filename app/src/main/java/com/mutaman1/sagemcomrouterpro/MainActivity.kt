@@ -24,6 +24,7 @@ class MainActivity : Activity() {
     @Volatile private var routerPassword: String = ""
     @Volatile private var loginCheckInProgress: Boolean = false
     @Volatile private var loginSubmissionTriggered: Boolean = false
+    @Volatile private var routerConnectionStarted: Boolean = false
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -187,10 +188,14 @@ class MainActivity : Activity() {
                     Toast.makeText(this@MainActivity, "أدخل اسم المستخدم وكلمة المرور", Toast.LENGTH_SHORT).show()
                     return@runOnUiThread
                 }
+                if (routerConnectionStarted || loginCheckInProgress || loginSubmissionTriggered) {
+                    Toast.makeText(this@MainActivity, "محاولة الاتصال السابقة ما زالت قائمة. لن نرسل طلب تسجيل دخول مكرراً.", Toast.LENGTH_LONG).show()
+                    return@runOnUiThread
+                }
+                routerConnectionStarted = true
                 routerUsername = username
                 routerPassword = password
                 loginCheckInProgress = false
-                loginSubmissionTriggered = false
                 webView.evaluateJavascript("window.setConnectionStatus && window.setConnectionStatus('جارٍ الاتصال بالراوتر')", null)
                 routerWebView.loadUrl("http://$routerHost/")
             }
@@ -202,6 +207,7 @@ class MainActivity : Activity() {
                 routerPassword = ""
                 loginCheckInProgress = false
                 loginSubmissionTriggered = false
+                routerConnectionStarted = false
                 routerWebView.loadUrl("about:blank")
                 webView.loadUrl(dashboardUrl)
             }
