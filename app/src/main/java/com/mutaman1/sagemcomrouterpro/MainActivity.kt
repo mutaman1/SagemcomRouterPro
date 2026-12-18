@@ -73,6 +73,7 @@ class MainActivity : Activity() {
             settings.loadsImagesAutomatically = true
             settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
             webChromeClient = WebChromeClient()
+            addJavascriptInterface(RouterBridge(), "RouterApp")
             webViewClient = object : WebViewClient() {
                 override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): android.webkit.WebResourceResponse? {
                     if (request.url.host == routerHost) {
