@@ -14,6 +14,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import org.json.JSONObject
+import org.json.JSONArray
+import java.util.LinkedHashSet
 
 class MainActivity : Activity() {
     private lateinit var webView: WebView
@@ -25,6 +27,7 @@ class MainActivity : Activity() {
     @Volatile private var loginCheckInProgress: Boolean = false
     @Volatile private var loginSubmissionTriggered: Boolean = false
     @Volatile private var routerConnectionStarted: Boolean = false
+    private val observedRouterRequests = java.util.Collections.synchronizedSet(LinkedHashSet<String>())
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -71,6 +74,20 @@ class MainActivity : Activity() {
             settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
             webChromeClient = WebChromeClient()
             webViewClient = object : WebViewClient() {
+                override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): android.webkit.WebResourceResponse? {
+                    if (request.url.host == routerHost) {
+                        // Store method and path only; never collect query strings, headers, cookies, or bodies.
+                        val path = request.url.encodedPath.orEmpty().ifBlank { "/" }
+                        observedRouterRequests.add(request.method + " " + path.take(180))
+                        if (observedRouterRequests.size > 100) {
+                            synchronized(observedRouterRequests) {
+                                while (observedRouterRequests.size > 100) observedRouterRequests.remove(observedRouterRequests.first())
+                            }
+                        }
+                    }
+                    return super.shouldInterceptRequest(view, request)
+                }
+
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                     val host = request.url.host
                     return host != routerHost
@@ -164,6 +181,12 @@ class MainActivity : Activity() {
 
     inner class RouterBridge {
         @JavascriptInterface
+        fun getObservedRouterRequests(): String {
+            val snapshot = synchronized(observedRouterRequests) { observedRouterRequests.toList() }
+            return JSONArray(snapshot).toString()
+        }
+
+        @JavascriptInterface
         fun onLoginBlocked() {
             runOnUiThread {
                 routerPassword = ""
@@ -193,6 +216,7 @@ class MainActivity : Activity() {
                     return@runOnUiThread
                 }
                 routerConnectionStarted = true
+                synchronized(observedRouterRequests) { observedRouterRequests.clear() }
                 routerUsername = username
                 routerPassword = password
                 loginCheckInProgress = false
