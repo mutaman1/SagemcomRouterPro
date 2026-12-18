@@ -112,10 +112,14 @@ class MainActivity : Activity() {
                 override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: android.webkit.WebResourceResponse) {
                     super.onReceivedHttpError(view, request, response)
                     if (request.isForMainFrame && request.url.host == routerHost) {
-                        webView.evaluateJavascript(
-                            "window.setConnectionStatus && window.setConnectionStatus('رد الراوتر برمز HTTP ${response.statusCode}')",
-                            null
-                        )
+                        if (response.statusCode == 429) {
+                            RouterBridge().onLoginBlocked()
+                        } else {
+                            webView.evaluateJavascript(
+                                "window.setConnectionStatus && window.setConnectionStatus('رد الراوتر برمز HTTP ${response.statusCode}')",
+                                null
+                            )
+                        }
                     }
                 }
 
@@ -315,6 +319,9 @@ class MainActivity : Activity() {
         loginCheckInProgress = false
         loginSubmissionTriggered = false
         routerConnectionStarted = false
+        loginConfirmed = false
+        loginTimeoutRunnable?.let { if (::routerWebView.isInitialized) routerWebView.removeCallbacks(it) }
+        loginTimeoutRunnable = null
         runOnUiThread {
             webView.evaluateJavascript("window.setConnectionStatus && window.setConnectionStatus(" + JSONObject.quote(message) + ")", null)
         }
